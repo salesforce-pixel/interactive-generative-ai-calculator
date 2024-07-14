@@ -1,0 +1,150 @@
+body {
+    font-family: 'Salesforce Sans', Arial, sans-serif;
+    line-height: 1.5;
+    margin: 0;
+    padding: 0;
+    background: linear-gradient(135deg, #0070d2, #1a90ff, #79bcff);
+    min-height: 100vh;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+}
+
+.container {
+    width: 90%;
+    max-width: 500px;
+    padding: 2rem;
+    background-color: #ffffff;
+    border-radius: 8px;
+    box-shadow: 0 4px 10px rgba(0, 0, 0, 0.1);
+}
+
+header {
+    text-align: center;
+    margin-bottom: 1rem;
+}
+
+.logo {
+    max-width: 150px;
+    height: auto;
+}
+
+h1 {
+    text-align: center;
+    color: #0070d2;
+    margin-bottom: 2rem;
+    font-weight: 300;
+    font-size: 1.8rem;
+}
+
+.form-group {
+    margin-bottom: 1.5rem;
+}
+
+label {
+    display: block;
+    margin-bottom: 0.5rem;
+    color: #54698d;
+    font-weight: 400;
+    font-size: 0.875rem;
+}
+
+select, input[type="number"] {
+    width: 100%;
+    padding: 0.5rem;
+    border: 1px solid #d8dde6;
+    border-radius: 0.25rem;
+    font-size: 1rem;
+    color: #16325c;
+    transition: border-color 0.1s linear, background-color 0.1s linear;
+}
+
+select:focus, input[type="number"]:focus {
+    outline: none;
+    border-color: #1589ee;
+    box-shadow: 0 0 3px #0070d2;
+}
+
+#result {
+    margin-top: 2rem;
+    padding: 1rem;
+    background-color: #f4f6f9;
+    border-radius: 0.25rem;
+    border: 1px solid #d8dde6;
+}
+
+#result h2 {
+    color: #0070d2;
+    margin-bottom: 0.5rem;
+    font-size: 1.2rem;
+    font-weight: 400;
+}
+
+#resultText {
+    font-size: 1rem;
+    color: #16325c;
+    font-weight: 400;
+}
+
+.source-info {
+    margin-top: 1.5rem;
+    text-align: center;
+    font-size: 0.875rem;
+}
+
+.source-info a {
+    color: #0070d2;
+    text-decoration: none;
+    transition: color 0.1s linear;
+}
+
+.source-info a:hover {
+    color: #005fb2;
+    text-decoration: underline;
+}
+
+footer {
+    margin-top: 1rem;
+    text-align: center;
+    color: #54698d;
+    font-size: 0.8125rem;
+}
+
+footer p {
+    margin: 0;
+}
+
+@media (max-width: 500px) {
+    .container {
+        width: 95%;
+        padding: 1.5rem;
+    }
+
+    h1 {
+        font-size: 1.5rem;
+    }
+}
+
+/* Accessibility improvements */
+select, input[type="number"] {
+    background-color: #ffffff;
+}
+
+select:hover, input[type="number"]:hover {
+    border-color: #1589ee;
+}
+
+.source-info a:focus {
+    outline: 2px solid #0070d2;
+    outline-offset: 2px;
+}
+
+/* Animation for better user feedback */
+@keyframes fadeIn {
+    from { opacity: 0; }
+    to { opacity: 1; }
+}
+
+#result {
+    animation: fadeIn 0.3s ease-in-out;
+}

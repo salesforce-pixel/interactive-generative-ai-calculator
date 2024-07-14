@@ -1,0 +1,41 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Einstein Generative AI Consumption Calculator</title>
+    <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+    <div class="container">
+        <header>
+            <img src="https://www.salesforce.com/content/dam/sfdc-docs/www/logos/logo-salesforce.svg" alt="Salesforce Logo" class="logo">
+        </header>
+        <h1>Einstein Generative AI<br>Consumption Calculator</h1>
+        <form id="calculatorForm">
+            <div class="form-group">
+                <label for="usageType">Usage Type:</label>
+                <select id="usageType" required>
+                    <option value="Standard">Standard (Salesforce-enabled foundational LLMs)</option>
+                    <option value="Starter">Starter (Bring Your Own Large Language Models)</option>
+                </select>
+            </div>
+            <div class="form-group">
+                <label for="wordCount">Total Word Count (prompt + response):</label>
+                <input type="number" id="wordCount" required min="1">
+            </div>
+        </form>
+        <div id="result">
+            <h2>Result:</h2>
+            <p id="resultText">Please enter a valid positive number for word count.</p>
+        </div>
+        <div class="source-info">
+            <p>Source: <a href="https://www.salesforce.com/content/dam/web/en_us/www/documents/einstein-for-generative-ai-rate-card.pdf" target="_blank">Einstein for Generative AI Rate Card</a></p>
+        </div>
+        <footer>
+            <p>Created by Rajeev Shekhar</p>
+        </footer>
+    </div>
+    <script src="script.js"></script>
+</body>
+</html>
