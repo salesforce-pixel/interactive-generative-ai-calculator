@@ -1,12 +1,20 @@
 function calculateEinsteinRequests(usageType, wordCount) {
-    const multipliers = {
+    const tokensPerWord = 1 / 0.75;  // 1 token = 0.75 words
+    const tokensPerRequest = 2000;   // Base tokens per X Einstein Requests
+    const requestMultiplier = {
         "Starter": 7,
         "Standard": 10
     };
-    
-    const apiCallSizeFactor = Math.ceil(wordCount / 1500);
-    const einsteinRequests = apiCallSizeFactor * multipliers[usageType];
-    
+
+    const estimatedTokens = Math.ceil(wordCount * tokensPerWord);
+    const multiplier = requestMultiplier[usageType];
+
+    // Calculate the number of 2000-token chunks
+    const chunks = Math.ceil(estimatedTokens / tokensPerRequest);
+
+    // Calculate the Einstein Requests based on the number of chunks and the multiplier
+    const einsteinRequests = chunks * multiplier;
+
     return einsteinRequests;
 }
 
@@ -19,7 +27,11 @@ function updateResult() {
         resultTextElement.textContent = "Please enter a valid positive number for word count.";
     } else {
         const einsteinRequests = calculateEinsteinRequests(usageType, wordCount);
-        resultTextElement.textContent = `This API call will consume ${einsteinRequests} Einstein Requests.`;
+        const estimatedTokens = Math.round(wordCount / 0.75);
+        resultTextElement.innerHTML = `
+            Estimated number of Tokens: ${estimatedTokens}<br>
+            This API call will consume approximately ${einsteinRequests} Einstein Requests.
+        `;
     }
 }
 
