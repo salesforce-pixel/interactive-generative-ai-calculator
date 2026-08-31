@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Einstein Generative AI Consumption Calculator</title>
+    <title>Agentforce Flex Calculator</title>
     <link rel="stylesheet" href="styles.css">
 </head>
 <body>
@@ -11,14 +11,11 @@
         <header>
             <img src="https://www.salesforce.com/content/dam/sfdc-docs/www/logos/logo-salesforce.svg" alt="Salesforce Logo" class="logo">
         </header>
-        <h1>Einstein Generative AI<br>Consumption Calculator</h1>
+        <h1>Agentforce<br>Flex Calculator</h1>
         <form id="calculatorForm">
             <div class="form-group">
-                <label for="usageType">Usage Type:</label>
-                <select id="usageType" required>
-                    <option value="Standard">Standard (Salesforce-enabled foundational LLMs)</option>
-                    <option value="Starter">Starter (Bring Your Own Large Language Models)</option>
-                </select>
+                <label for="model">Large Language Model:</label>
+                <select id="model" required></select>
             </div>
             <div class="form-group">
                 <label for="wordCount">Total Word Count (prompt + response):</label>
@@ -33,7 +30,11 @@
             <p>Disclaimer: The conversion of Words to Tokens is a complex approximation. Actual token count may vary. Please get in touch with your Account Executive to get more details.</p>
         </div>
         <div class="source-info">
-            <p>Source: <a href="https://www.salesforce.com/content/dam/web/en_us/www/documents/einstein-for-generative-ai-rate-card.pdf" target="_blank">Einstein for Generative AI Rate Card</a></p>
+            <p>Sources:
+                <a href="https://help.salesforce.com/s/articleView?id=ai.generative_ai_large_language_model_support.htm&amp;type=5" target="_blank">Large Language Model Support</a> &middot;
+                <a href="https://help.salesforce.com/s/articleView?id=ai.generative_ai_usage_einstein_requests.htm&amp;type=5" target="_blank">Einstein Requests Billable Usage Types</a> &middot;
+                <a href="https://www.salesforce.com/en-us/wp-content/uploads/sites/4/assets/pdf/Flex-Credits-Rate-Card_-Effective-10.24.25.pdf" target="_blank">Flex Credits Rate Card</a>
+            </p>
         </div>
         <footer>
             <p>Created by Rajeev Shekhar</p>
