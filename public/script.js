@@ -265,7 +265,7 @@ function buildNextSteps(result, ctx) {
 function el(id) { return document.getElementById(id); }
 
 function renderWarnings(warnings) {
-  const icons = { info: 'ℹ', warn: '⚠', alert: '🚨' };
+  const icons = { info: 'ℹ', warn: '⚠', alert: '!' };
   el('context-warnings').innerHTML = warnings.map(w => `
     <div class="ctx-warning ${w.type}">
       <span class="ctx-warning-icon">${icons[w.type]}</span>
