@@ -2,394 +2,259 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Agentforce AI Consumption Calculator</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <meta name="description" content="Estimate Agentforce Flex Credits and Einstein Requests for prompts and actions.">
+  <meta name="theme-color" content="#0d1530">
+  <title>Agentforce Credit Calculator</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' y1='0' x2='1' y2='1'%3E%3Cstop offset='0' stop-color='%233157ff'/%3E%3Cstop offset='1' stop-color='%238b5cf6'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='32' height='32' rx='9' fill='url(%23g)'/%3E%3Cpath d='M17.5 6 9 18h6l-1.5 8L23 14h-6l.5-8Z' fill='white'/%3E%3C/svg%3E">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,400..700&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="styles.css">
 </head>
-<body>
-  <div class="page-shell">
-    <div class="ambient ambient-a"></div>
-    <div class="ambient ambient-b"></div>
-    <div class="ambient ambient-c"></div>
+<body data-system="flex">
 
-    <header class="site-header">
-      <div class="header-inner">
-        <div class="header-brand-wrap">
-          <div class="header-brand">
-            <div class="brand-mark" aria-hidden="true">
-              <svg class="sf-logo" viewBox="0 0 109 76" fill="none" xmlns="http://www.w3.org/2000/svg" aria-label="Salesforce">
-                <path d="M45.3 8.5a19.4 19.4 0 0 1 13.8-5.7c6.4 0 12 3.2 15.4 8.1a23.8 23.8 0 0 1 9.5-2c13.2 0 23.9 10.8 23.9 24.1 0 13.3-10.7 24.1-23.9 24.1a23.7 23.7 0 0 1-5.3-.6 17 17 0 0 1-14.9 8.9 16.9 16.9 0 0 1-7.6-1.8A20 20 0 0 1 38.7 72a20.1 20.1 0 0 1-18.8-13.1 16 16 0 0 1-3.3.3C7.4 59.2 1 52.7 1 44.6c0-5.1 2.5-9.7 6.3-12.5a21.3 21.3 0 0 1-.4-4.2C6.9 15.5 15.3 7 25.6 7c7.5 0 14 4.3 17.3 10.6" fill="currentColor"/>
-              </svg>
+  <header class="topbar">
+    <div class="container topbar-inner">
+      <a class="brand" href="#top" aria-label="Agentforce Credit Calculator, home">
+        <span class="brand-mark" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="none"><path d="M13.5 2 5 14h6l-1.5 8L19 10h-6l.5-8Z" fill="currentColor"/></svg>
+        </span>
+        <span class="brand-text">
+          <strong>Credit Calculator</strong>
+          <span>for Agentforce</span>
+        </span>
+      </a>
+      <span class="verified-badge" title="Flex Credits multipliers checked against the official rate card">
+        <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 1.5 13.5 4v4c0 3.2-2.3 5.7-5.5 6.5C4.8 13.7 2.5 11.2 2.5 8V4L8 1.5Z" fill="currentColor" opacity=".18"/><path d="m5.5 8 1.8 1.8L10.8 6" stroke="currentColor" stroke-width="1.6" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        <span>Rate card checked <span id="verified-date"></span></span>
+      </span>
+    </div>
+  </header>
+
+  <main id="top" class="container">
+
+    <section class="intro">
+      <h1>Size Agentforce consumption <span class="grad">in seconds.</span></h1>
+      <p class="lede">Estimate Flex Credits and Einstein Requests for prompts, actions and Help Agent resolutions. Pick a meter, choose what you're sizing, and enter a volume.</p>
+      <p class="disclaimer"><strong>Unofficial tool.</strong> For estimation only. Validate against official Salesforce rate cards before any customer commitment. Actual consumption varies with prompt design, retries and user behavior.</p>
+    </section>
+
+    <div class="workspace">
+
+      <form class="builder" id="builder" autocomplete="off" onsubmit="return false">
+
+        <!-- 1 · Meter -->
+        <section class="card">
+          <header class="card-head">
+            <span class="step" aria-hidden="true">1</span>
+            <div>
+              <h2 id="lbl-system">Which meter?</h2>
+              <p>The consumption unit on your customer's contract.</p>
             </div>
-            <div class="brand-copy">
-              <span class="eyebrow">Agentforce Sizing Companion</span>
-              <h1>Agentforce AI Consumption Calculator</h1>
-              <p>Estimation tool for Flex Credits and Einstein Requests.</p>
-            </div>
+          </header>
+          <div class="tiles tiles-2" role="radiogroup" aria-labelledby="lbl-system">
+            <label class="tile">
+              <input type="radio" name="system" value="flex" checked>
+              <span class="tile-body">
+                <span class="tile-top"><span class="tile-title">Flex Credits</span><span class="tag tag-fc">FC</span></span>
+                <span class="tile-desc">Agentforce 1 Edition, Foundations &amp; Agentforce add-ons. Prompts and actions.</span>
+              </span>
+            </label>
+            <label class="tile">
+              <input type="radio" name="system" value="einstein">
+              <span class="tile-body">
+                <span class="tile-top"><span class="tile-title">Einstein Requests</span><span class="tag tag-er">ER</span></span>
+                <span class="tile-desc">Einstein add-ons, Einstein 1, Tableau, Marketing, Commerce, MuleSoft. Prompts only.</span>
+              </span>
+            </label>
           </div>
-        </div>
-        <div class="header-side">
-          <div class="version-card">
-            <span class="version-label">Current basis</span>
-            <span class="version-tag">Rate Card v2 · Oct 24, 2025</span>
-          </div>
-        </div>
-      </div>
-    </header>
-
-    <main class="main">
-
-      <div class="disclaimer-banner">
-        <div class="disclaimer-inner">
-          <span class="disclaimer-badge">Unofficial tool</span>
-          <p>For estimation purposes only. Always validate with official Salesforce documentation and rate cards before any customer commitment. Actual consumption varies by workload, prompt design, retries, and user behavior.</p>
-        </div>
-      </div>
-
-      <div class="layout">
-        <section class="panel panel-inputs">
-          <div class="panel-topline">
-            <span class="panel-kicker">Inputs</span>
-            <h3>Configure Your Scenario</h3>
-          </div>
-
-          <div class="system-selector" role="group" aria-label="Consumption system">
-            <button class="sys-btn active" data-system="flex" id="btn-flex" onclick="switchSystem('flex')">
-              <span class="sys-btn-label">Flex Credits</span>
-              <span class="sys-btn-tag">Foundation or Agentforce 1 Edition + Add-ons</span>
-            </button>
-            <button class="sys-btn" data-system="einstein" id="btn-einstein" onclick="switchSystem('einstein')">
-              <span class="sys-btn-label">Einstein Requests</span>
-              <span class="sys-btn-tag">Other Products</span>
-            </button>
-          </div>
-
-          <div class="system-note" id="system-note-flex">
-            <strong>Who uses this?</strong> Customers with Agentforce 1 Edition or Agentforce for Sales, Service &amp; Industries Add-ons. Automatically migrated from Einstein Requests on Oct 24, 2025 — no action required. Covers both <em>Prompts</em> and <em>Actions</em>.
-          </div>
-
-          <div class="system-note hidden" id="system-note-einstein">
-            <strong>Who uses this?</strong> Customers on Einstein for Sales, Service, Field Service, Platform Add-ons, Einstein 1 Edition, Tableau, Marketing Cloud, Commerce Cloud, MuleSoft, or Agentforce Services with Conversations. <em>Actions are only metered under Flex Credits, not Einstein Requests.</em>
-            <div class="system-note-sub">
-              <strong>Special case:</strong> If you purchased <em>Salesforce Foundations – Entitlements – Flex Credits</em> before Oct 24, 2025, you consume Flex Credits for Actions and Einstein Requests for generative AI. Use each tab accordingly.
+          <details class="help">
+            <summary>Not sure which meter applies?</summary>
+            <div class="help-body">
+              <p><strong>Flex Credits:</strong> customers with Agentforce 1 Edition or Agentforce for Sales, Service &amp; Industries add-ons. They were moved from Einstein Requests automatically on Oct 24, 2025. Covers both prompts and actions.</p>
+              <p><strong>Einstein Requests:</strong> Einstein for Sales, Service, Field Service, Platform add-ons, Einstein 1 Edition, Tableau, Marketing Cloud, Commerce Cloud, MuleSoft, or Agentforce Services with Conversations. Actions are only metered under Flex Credits.</p>
+              <p><strong>Special case:</strong> customers who bought <em>Salesforce Foundations – Entitlements – Flex Credits</em> before Oct 24, 2025 consume Flex Credits for actions and Einstein Requests for generative AI. Size each one with its own meter.</p>
             </div>
-          </div>
-
-          <div id="flex-section">
-
-            <div class="field-group">
-              <label class="field-label">What are you calculating?</label>
-              <div class="toggle-group" role="group">
-                <button class="toggle-btn active" id="tab-prompts" onclick="switchCreditType('prompts')">
-                  <svg width="14" height="14" viewBox="0 0 14 14" fill="none"><path d="M1 2.5A1.5 1.5 0 0 1 2.5 1h9A1.5 1.5 0 0 1 13 2.5v6A1.5 1.5 0 0 1 11.5 10H8l-3 3v-3H2.5A1.5 1.5 0 0 1 1 8.5v-6Z" stroke="currentColor" stroke-width="1.25" fill="none"/></svg>
-                  Prompts
-                </button>
-                <button class="toggle-btn" id="tab-actions" onclick="switchCreditType('actions')">
-                  <svg width="14" height="14" viewBox="0 0 14 14" fill="none"><path d="M7 1v5M4 3l3-2 3 2M3.5 7.5h7a1 1 0 0 1 1 1v3a1 1 0 0 1-1 1h-7a1 1 0 0 1-1-1v-3a1 1 0 0 1 1-1Z" stroke="currentColor" stroke-width="1.25" stroke-linecap="round"/></svg>
-                  Actions
-                </button>
-              </div>
-            </div>
-
-            <div id="prompts-panel">
-
-              <div class="step-row">
-                <div class="step-num">1</div>
-                <div class="step-body">
-                  <label class="field-label" for="usageType">LLM tier</label>
-                  <div class="action-zone">
-                    <div class="select-wrap">
-                      <select id="usageType" onchange="onUsageTypeChange()">
-                        <optgroup label="Bring Your Own LLM">
-                          <option value="Starter">Starter — BYOLLM</option>
-                        </optgroup>
-                        <optgroup label="Salesforce Foundational LLMs">
-                          <option value="Basic">Basic — Gemini Flash, GPT Mini…</option>
-                          <option value="Standard" selected>Standard — Sonnet 5, GPT-5.x…</option>
-                          <option value="Advanced">Advanced — Opus 4.x, GPT 5.5…</option>
-                        </optgroup>
-                      </select>
-                    </div>
-                    <div class="rate-tag-row" id="tier-pill-row"></div>
-                  </div>
-                  <div class="ref-label">Models in this tier</div>
-                  <div class="readonly-chips" id="model-chips"></div>
-                </div>
-              </div>
-
-              <div class="step-row">
-                <div class="step-num">2</div>
-                <div class="step-body">
-                  <div class="step-header-row">
-                    <label class="field-label">Volume
-                      <span class="field-hint" id="flex-volume-hint">(total words per conversation)</span>
-                    </label>
-                    <div class="toggle-group toggle-group-sm" role="group">
-                      <button class="toggle-btn active" id="mode-words" onclick="switchInputMode('words', 'flex')">Words</button>
-                      <button class="toggle-btn" id="mode-tokens" onclick="switchInputMode('tokens', 'flex')">Tokens</button>
-                    </div>
-                  </div>
-                  <div class="action-zone" id="flex-word-group">
-                    <div class="input-wrap">
-                      <input type="number" id="wordCount" min="1" placeholder="e.g. 1,500" oninput="updateResult()">
-                      <span class="input-unit">words</span>
-                    </div>
-                    <p class="zone-caption">Industry standard: 1 token ≈ 0.75 words · 2,000 tokens ≈ 1,500 words.</p>
-                  </div>
-                  <div class="action-zone hidden" id="flex-token-group">
-                    <div class="input-wrap">
-                      <input type="number" id="tokenCount" min="1" placeholder="e.g. 2,000" oninput="updateResult()">
-                      <span class="input-unit">tokens</span>
-                    </div>
-                    <p class="zone-caption">Use exact counts from API logs or a <a href="https://platform.openai.com/tokenizer" target="_blank" rel="noopener">tokenizer tool</a> for greater accuracy.</p>
-                  </div>
-                </div>
-              </div>
-
-              <div class="step-row">
-                <div class="step-num">3</div>
-                <div class="step-body">
-                  <label class="field-label">Metering basis</label>
-                  <div class="action-zone">
-                    <div class="static-info-card">
-                      <div class="static-info-title">Prompt rates do not vary by environment</div>
-                      <div class="static-info-text">For prompts, the selected LLM tier and token volume determine the Flex Credit estimate. Production vs Sandbox pricing applies to Actions, not Prompts.</div>
-                    </div>
-                  </div>
-                </div>
-              </div>
-
-            </div>
-
-            <div id="actions-panel" class="hidden">
-
-              <div class="step-row">
-                <div class="step-num">1</div>
-                <div class="step-body">
-                  <label class="field-label" for="actionType">Action type</label>
-                  <div class="action-zone">
-                    <div class="select-wrap">
-                      <select id="actionType" onchange="updateResult()">
-                        <optgroup label="Agentforce Actions">
-                          <option value="Standard">Standard Action</option>
-                          <option value="Custom">Custom Action</option>
-                        </optgroup>
-                        <optgroup label="Agentforce Voice Actions">
-                          <option value="StandardVoice">Standard Voice Action</option>
-                          <option value="CustomVoice">Custom Voice Action</option>
-                        </optgroup>
-                      </select>
-                    </div>
-                    <p class="zone-caption">Standard and Custom actions share the same rate within each action family. Voice actions use a separate higher multiplier.</p>
-                  </div>
-                </div>
-              </div>
-
-              <div class="step-row">
-                <div class="step-num">2</div>
-                <div class="step-body">
-                  <label class="field-label">Environment</label>
-                  <div class="action-zone">
-                    <div class="env-toggle-group" role="group">
-                      <button class="env-btn active" id="action-env-prod" onclick="setActionEnv('production')">
-                        <span class="env-btn-name">Production</span>
-                        <span class="env-btn-note">Use rate card rate</span>
-                      </button>
-                      <button class="env-btn" id="action-env-sand" onclick="setActionEnv('sandbox')">
-                        <span class="env-btn-name">Sandbox</span>
-                        <span class="env-btn-note">Reduced rate</span>
-                      </button>
-                    </div>
-                  </div>
-                </div>
-              </div>
-
-              <div class="step-row">
-                <div class="step-num">3</div>
-                <div class="step-body">
-                  <label class="field-label" for="actionCount">Number of action calls</label>
-                  <div class="action-zone">
-                    <div class="input-wrap">
-                      <input type="number" id="actionCount" min="1" value="1" placeholder="e.g. 500" oninput="updateResult()">
-                      <span class="input-unit">calls</span>
-                    </div>
-                  </div>
-                </div>
-              </div>
-
-            </div>
-
-          </div>
-
-          <div id="einstein-section" class="hidden">
-
-            <div class="step-row">
-              <div class="step-num">1</div>
-              <div class="step-body">
-                <label class="field-label" for="erUsageType">LLM tier</label>
-                <div class="action-zone">
-                  <div class="select-wrap">
-                    <select id="erUsageType" onchange="onERUsageTypeChange()">
-                      <optgroup label="Bring Your Own LLM">
-                        <option value="Starter">Starter — BYOLLM (4 ER)</option>
-                      </optgroup>
-                      <optgroup label="Salesforce Foundational LLMs">
-                        <option value="Basic">Basic — Gemini Flash, GPT Mini (4 ER)</option>
-                        <option value="Standard" selected>Standard — Sonnet 5, GPT-5.x (10 ER)</option>
-                        <option value="Advanced">Advanced — Opus 4.x, GPT 5.5 (38 ER)</option>
-                      </optgroup>
-                    </select>
-                  </div>
-                  <div class="rate-tag-row" id="er-tier-pill-row"></div>
-                </div>
-                <div class="ref-label">Models in this tier</div>
-                <div class="readonly-chips" id="er-model-chips"></div>
-                <p class="field-caption" style="margin-top:8px;">Historical note: before Oct 24, 2025, Einstein Requests did not use the current Basic and Advanced prompt tiers. Starter was reduced from 7 ER → 4 ER; Standard remained 10 ER.</p>
-              </div>
-            </div>
-
-            <div class="step-row">
-              <div class="step-num">2</div>
-              <div class="step-body">
-                <div class="step-header-row">
-                  <label class="field-label">Volume
-                    <span class="field-hint">(total words per conversation)</span>
-                  </label>
-                  <div class="toggle-group toggle-group-sm" role="group">
-                    <button class="toggle-btn active" id="er-mode-words" onclick="switchInputMode('words', 'einstein')">Words</button>
-                    <button class="toggle-btn" id="er-mode-tokens" onclick="switchInputMode('tokens', 'einstein')">Tokens</button>
-                  </div>
-                </div>
-                <div class="action-zone" id="er-word-group">
-                  <div class="input-wrap">
-                    <input type="number" id="erWordCount" min="1" placeholder="e.g. 1,500" oninput="updateResult()">
-                    <span class="input-unit">words</span>
-                  </div>
-                  <p class="zone-caption">Salesforce ratio: 2,000 tokens ≈ 1,500 words (1 token ≈ 0.75 words).</p>
-                </div>
-                <div class="action-zone hidden" id="er-token-group">
-                  <div class="input-wrap">
-                    <input type="number" id="erTokenCount" min="1" placeholder="e.g. 2,000" oninput="updateResult()">
-                    <span class="input-unit">tokens</span>
-                  </div>
-                  <p class="zone-caption">Use exact counts from API logs or a <a href="https://platform.openai.com/tokenizer" target="_blank" rel="noopener">tokenizer tool</a>.</p>
-                </div>
-              </div>
-            </div>
-
-            <div class="step-row">
-              <div class="step-num" style="background:rgba(192,138,18,.14);color:#8b6400;">!</div>
-              <div class="step-body">
-                <div class="er-actions-notice">
-                  <strong>Actions are not metered under Einstein Requests.</strong>
-                  Switch to the <em>Flex Credits</em> tab to estimate action costs.
-                </div>
-              </div>
-            </div>
-
-          </div>
-
+          </details>
         </section>
 
-        <section class="panel panel-results">
-          <div class="panel-topline">
-            <span class="panel-kicker">Outputs</span>
-            <h3>Estimated Calculations</h3>
-          </div>
-
-          <div id="context-warnings"></div>
-
-          <div class="result-hero" id="result-hero">
-            <div class="result-glow"></div>
-            <div class="result-hero-inner">
-              <div class="result-label" id="result-label">Enter values to calculate</div>
-              <div class="result-value" id="result-value">—</div>
-              <div class="result-unit" id="result-unit"></div>
+        <!-- 2 · What -->
+        <section class="card">
+          <header class="card-head">
+            <span class="step" aria-hidden="true">2</span>
+            <div>
+              <h2 id="lbl-kind">What are you estimating?</h2>
+              <p id="kind-sub">Prompts are billed per 2K tokens. Actions are billed per call.</p>
             </div>
-            <div class="result-formula" id="result-formula"></div>
+          </header>
+          <div class="seg seg-full" id="kind-seg" role="radiogroup" aria-labelledby="lbl-kind">
+            <label><input type="radio" name="kind" value="prompts" checked><span>
+              <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M2 3.5A1.5 1.5 0 0 1 3.5 2h9A1.5 1.5 0 0 1 14 3.5v6a1.5 1.5 0 0 1-1.5 1.5H9l-3 3v-3H3.5A1.5 1.5 0 0 1 2 9.5v-6Z" stroke="currentColor" stroke-width="1.4" fill="none" stroke-linejoin="round"/></svg>
+              Prompts</span></label>
+            <label><input type="radio" name="kind" value="actions"><span>
+              <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M9 1.5 3.5 9H8l-1 5.5L12.5 7H8l1-5.5Z" stroke="currentColor" stroke-width="1.4" fill="none" stroke-linejoin="round"/></svg>
+              Actions</span></label>
           </div>
-
-          <div class="range-section" id="range-section" style="display:none">
-            <div class="range-header">
-              <span class="range-title">Estimate range</span>
-              <span class="range-hint">Budget for the high scenario</span>
-            </div>
-            <div class="range-bands">
-              <div class="band band-low">
-                <div class="band-label">Conservative</div>
-                <div class="band-value" id="band-low">—</div>
-                <div class="band-pct">−20%</div>
-              </div>
-              <div class="band band-mid active">
-                <div class="band-label">Expected</div>
-                <div class="band-value" id="band-mid">—</div>
-                <div class="band-pct">your input</div>
-              </div>
-              <div class="band band-high">
-                <div class="band-label">High usage</div>
-                <div class="band-value" id="band-high">—</div>
-                <div class="band-pct">+50%</div>
-              </div>
-            </div>
-          </div>
-
-          <div class="breakdown" id="breakdown" style="display:none">
-            <div class="breakdown-title">Calculation breakdown</div>
-            <div class="breakdown-rows" id="breakdown-rows"></div>
-          </div>
-
-          <div class="rate-card-ref" id="rate-card-ref">
-            <div class="rate-card-title" id="rate-card-title">Flex Credits Rate Card</div>
-            <div class="rate-rows" id="rate-rows"></div>
-            <p class="rate-note">Per 2,000 tokens for prompts · per call for actions · effective Oct 24, 2025</p>
-          </div>
-
-          <div class="next-steps" id="next-steps" style="display:none">
-            <div class="next-steps-title">Recommended next steps</div>
-            <div class="next-steps-list" id="next-steps-list"></div>
-          </div>
-
-          <div class="conversations-notice">
-            <strong>Agentforce with Conversations?</strong> If your product consumes Conversations, that is a separate metered unit not covered by this calculator. Contact your AE for Conversation-based sizing.
+          <div class="er-note" id="er-note" hidden>
+            <p><strong>Einstein Requests only meter prompts.</strong> Actions and Help Agent resolutions are metered in Flex Credits.</p>
+            <button type="button" class="link-btn" id="to-flex-actions">Estimate actions in Flex Credits →</button>
           </div>
         </section>
-      </div>
 
-      <section class="model-ref-section">
-        <div class="section-heading-wrap">
-          <div>
-            <h2 class="section-heading">Prompt Tier Model Mapping</h2>
-            <p class="section-subheading">Expand a tier to inspect the mapped model list. 35 Salesforce-managed models, per Large Language Model Support.</p>
-          </div>
-        </div>
-        <div class="tier-cards" id="tier-cards"></div>
-      </section>
-
-      <footer class="site-footer">
-        <div class="footer-author">
-          <div class="footer-author-avatar">RS</div>
-          <div class="footer-author-body">
-            <div class="footer-author-name">Rajeev Shekhar</div>
-            <div class="footer-author-meta">
-              Sales &amp; Solution Engineering · Salesforce ·
-              <a href="mailto:rshekhar@salesforce.com">rshekhar@salesforce.com</a>
+        <!-- 3 · Tier (prompts) -->
+        <section class="card" id="card-tier">
+          <header class="card-head">
+            <span class="step" aria-hidden="true">3</span>
+            <div>
+              <h2 id="lbl-tier">LLM tier</h2>
+              <p>Rates are per 2,000 tokens and are the same in production and sandbox.</p>
             </div>
+          </header>
+          <div class="tiles tiles-2" id="tier-tiles" role="radiogroup" aria-labelledby="lbl-tier"></div>
+          <details class="help" id="tier-models">
+            <summary><span id="tier-models-label">Models in this tier</span></summary>
+            <div class="chips" id="tier-model-chips"></div>
+          </details>
+        </section>
+
+        <!-- 4 · Volume (prompts) -->
+        <section class="card" id="card-volume">
+          <header class="card-head">
+            <span class="step" aria-hidden="true">4</span>
+            <div>
+              <h2 id="lbl-volume">Volume</h2>
+              <p>Total for one conversation or one prompt run.</p>
+            </div>
+            <div class="seg seg-sm" role="radiogroup" aria-label="Volume unit">
+              <label><input type="radio" name="mode" value="words" checked><span>Words</span></label>
+              <label><input type="radio" name="mode" value="tokens"><span>Tokens</span></label>
+            </div>
+          </header>
+          <div class="num-field">
+            <input id="volume" type="text" inputmode="numeric" placeholder="e.g. 1,500" aria-labelledby="lbl-volume" aria-describedby="volume-caption">
+            <span class="num-unit" id="volume-unit">words</span>
+          </div>
+          <div class="quick" id="volume-quick" aria-label="Quick sizes"></div>
+          <p class="caption" id="volume-caption"></p>
+        </section>
+
+        <!-- 3 · Action type -->
+        <section class="card" id="card-action" hidden>
+          <header class="card-head">
+            <span class="step" aria-hidden="true">3</span>
+            <div>
+              <h2 id="lbl-action">Usage type</h2>
+              <p>Standard and Custom share a rate. Voice actions cost more.</p>
+            </div>
+          </header>
+          <div class="tiles tiles-auto" id="action-tiles" role="radiogroup" aria-labelledby="lbl-action"></div>
+        </section>
+
+        <!-- 4 · Environment + count -->
+        <section class="card" id="card-count" hidden>
+          <header class="card-head">
+            <span class="step" aria-hidden="true">4</span>
+            <div>
+              <h2 id="lbl-count">Environment &amp; volume</h2>
+              <p>The sandbox rate also applies to scratch orgs.</p>
+            </div>
+          </header>
+          <div class="seg seg-full" role="radiogroup" aria-label="Environment">
+            <label><input type="radio" name="env" value="production" checked><span>Production <em id="env-rate-production"></em></span></label>
+            <label><input type="radio" name="env" value="sandbox"><span>Sandbox <em id="env-rate-sandbox"></em></span></label>
+          </div>
+          <div class="num-field mt">
+            <input id="count" type="text" inputmode="numeric" placeholder="e.g. 1,000" aria-labelledby="lbl-count">
+            <span class="num-unit" id="count-unit">calls</span>
+          </div>
+          <div class="quick" id="count-quick" aria-label="Quick sizes"></div>
+        </section>
+
+      </form>
+
+      <aside class="results" id="results" aria-label="Estimate">
+        <div class="result-card" id="result-card">
+          <div class="result-top">
+            <span class="result-kicker" id="result-kicker">Estimated Flex Credits</span>
+            <button type="button" class="copy-btn" id="copy-btn" disabled>
+              <svg viewBox="0 0 16 16" aria-hidden="true"><rect x="5" y="5" width="8.5" height="8.5" rx="2" stroke="currentColor" stroke-width="1.4" fill="none"/><path d="M10.5 5V3.5A1.5 1.5 0 0 0 9 2H3.5A1.5 1.5 0 0 0 2 3.5V9a1.5 1.5 0 0 0 1.5 1.5H5" stroke="currentColor" stroke-width="1.4" fill="none"/></svg>
+              <span id="copy-label">Copy</span>
+            </button>
+          </div>
+          <div class="result-number" aria-live="polite" aria-atomic="true">
+            <span id="result-value">—</span>
+            <span class="result-unit" id="result-unit">FC</span>
+          </div>
+          <p class="result-formula" id="result-formula">Pick a quick size or type a volume to see the estimate.</p>
+          <div class="bands" id="bands" hidden>
+            <div class="band"><span class="band-label">Conservative</span><span class="band-value" id="band-low">—</span><span class="band-pct">−20%</span></div>
+            <div class="band band-mid"><span class="band-label">Expected</span><span class="band-value" id="band-mid">—</span><span class="band-pct">your input</span></div>
+            <div class="band"><span class="band-label">High usage</span><span class="band-value" id="band-high">—</span><span class="band-pct">+50% · budget this</span></div>
           </div>
         </div>
-        <div class="footer-bottom">
-          <div class="footer-links">
-            <a href="https://www.salesforce.com/en-us/wp-content/uploads/sites/4/assets/pdf/Flex-Credits-Rate-Card_-Effective-10.24.25.pdf" target="_blank" rel="noopener">Flex Credits Rate Card ↗</a>
-            <a href="https://www.salesforce.com/en-us/wp-content/uploads/sites/4/assets/pdf/Einstein_Request_Rate_Card_Effective-10.24.25-.pdf" target="_blank" rel="noopener">Einstein Requests Rate Card ↗</a>
-            <a href="https://help.salesforce.com/s/articleView?id=005197697&type=1" target="_blank" rel="noopener">Rate Card Updates FAQ ↗</a>
-            <a href="https://help.salesforce.com/s/articleView?id=ai.generative_ai_large_language_model_support.htm&type=5" target="_blank" rel="noopener">LLM Support (model mapping) ↗</a>
-          </div>
-          <span class="footer-disclaimer">Unofficial tool · for estimation purposes only · updated Aug 31, 2026</span>
+
+        <div class="callouts" id="warnings"></div>
+
+        <details class="panel" id="breakdown-panel" open hidden>
+          <summary>How it's calculated</summary>
+          <dl class="breakdown" id="breakdown"></dl>
+        </details>
+
+        <details class="panel" id="steps-panel" hidden>
+          <summary>Recommended next steps</summary>
+          <ol class="steps" id="steps"></ol>
+        </details>
+
+        <p class="side-note"><strong>Agentforce with Conversations?</strong> Conversations are a separate metered unit that this calculator doesn't cover. Ask your AE for conversation-based sizing.</p>
+      </aside>
+    </div>
+
+    <section class="section" id="rate-card">
+      <div class="section-head">
+        <div>
+          <h2>Rate card</h2>
+          <p id="rate-card-sub"></p>
         </div>
-      </footer>
-    </main>
+        <div class="seg seg-sm" role="radiogroup" aria-label="Rate card">
+          <label><input type="radio" name="rc" value="flex" checked><span>Flex Credits</span></label>
+          <label><input type="radio" name="rc" value="einstein"><span>Einstein Requests</span></label>
+        </div>
+      </div>
+      <div class="table-wrap" id="rc-flex"></div>
+      <div class="table-wrap" id="rc-einstein" hidden></div>
+    </section>
+
+    <section class="section" id="models">
+      <div class="section-head">
+        <div>
+          <h2>Which models are in which tier?</h2>
+          <p id="models-sub"></p>
+        </div>
+      </div>
+      <div class="model-grid" id="model-grid"></div>
+    </section>
+
+    <footer class="footer">
+      <div class="footer-links">
+        <a href="https://www.salesforce.com/en-us/wp-content/uploads/sites/4/assets/pdf/Flex-Credits-Rate-Card_-Effective-10.24.25.pdf" target="_blank" rel="noopener">Flex Credits rate card ↗</a>
+        <a href="https://www.salesforce.com/en-us/wp-content/uploads/sites/4/assets/pdf/Einstein_Request_Rate_Card_Effective-10.24.25-.pdf" target="_blank" rel="noopener">Einstein Requests rate card ↗</a>
+        <a href="https://help.salesforce.com/s/articleView?id=005197697&type=1" target="_blank" rel="noopener">Rate card FAQ ↗</a>
+        <a href="https://help.salesforce.com/s/articleView?id=ai.generative_ai_large_language_model_support.htm&type=5" target="_blank" rel="noopener">LLM support ↗</a>
+      </div>
+      <div class="footer-meta">
+        <span>Built by Rajeev Shekhar · Sales &amp; Solution Engineering · <a href="mailto:rshekhar@salesforce.com">rshekhar@salesforce.com</a></span>
+        <span>Unofficial tool · estimates only</span>
+      </div>
+    </footer>
+  </main>
+
+  <div class="mobile-bar" id="mobile-bar" aria-hidden="true">
+    <div class="mobile-bar-text">
+      <span id="mb-label">Estimate</span>
+      <strong id="mb-value">—</strong>
+    </div>
+    <a href="#results" class="mobile-bar-btn" tabindex="-1">Details</a>
   </div>
 
   <script src="script.js"></script>

@@ -1,686 +1,588 @@
 'use strict';
 
 /* ════════════════════════════════════════════════════════
-   RATE CARDS  (effective Oct 24, 2025)
-   Source: Official Salesforce rate card PDFs + FAQ
+   RATE CARDS
+   Flex Credits: checked against the official Flex Credits Rate Card
+   (Agentforce + Service tables) on Dec 17, 2026.
+   Einstein Requests: Einstein Requests Rate Card effective Oct 24, 2025.
    ════════════════════════════════════════════════════════ */
 
-const FLEX_PROMPT_RATES = {
-  Starter:  2,   // BYOLLM
-  Basic:    2,   // Small optimised models
-  Standard: 4,   // GPT-4o, Claude Sonnet, Gemini Pro, etc.
-  Advanced: 16,  // Claude Opus 4.x, GPT 5.5 / 5.6 Sol — metered since Jul 21, 2026
+const RATE_CARD_CHECKED = 'Dec 17, 2026';
+
+const TIERS = {
+  Basic:    { name: 'Basic',    tag: 'Foundational', desc: 'Fast, lightweight models',  fc: 2,  er: 4  },
+  Standard: { name: 'Standard', tag: 'Foundational', desc: 'Balanced, general purpose', fc: 4,  er: 10 },
+  Advanced: { name: 'Advanced', tag: 'Foundational', desc: 'Frontier reasoning models', fc: 16, er: 38 },
+  Starter:  { name: 'Starter',  tag: 'BYOLLM',       desc: 'Your own hosted model',     fc: 2,  er: 4  },
 };
 
-const FLEX_ACTION_RATES = {
-  Standard: {
-    production: 20,
-    sandbox:    16,
-  },
-  Custom: {
-    production: 20,
-    sandbox:    16,
-  },
-  // NOTE: the Oct 24, 2025 Flex Credits Rate Card lists only Standard and Custom
-  // Action multipliers. The voice figures below are retained from the original
-  // build and are not published on that card — verify before customer use.
-  StandardVoice: {
-    production: 30,
-    sandbox:    24,
-  },
-  CustomVoice: {
-    production: 30,
-    sandbox:    24,
-  },
+const ACTIONS = {
+  Standard:      { name: 'Standard Action',       family: 'Agentforce Actions',       desc: 'Out-of-the-box actions',            production: 20,  sandbox: 16, unit: 'call',       units: 'calls' },
+  Custom:        { name: 'Custom Action',         family: 'Agentforce Actions',       desc: 'Actions you build: Flow, Apex, prompts', production: 20,  sandbox: 16, unit: 'call',       units: 'calls' },
+  StandardVoice: { name: 'Standard Voice Action', family: 'Agentforce Voice Actions', desc: 'Standard actions in voice',         production: 30,  sandbox: 24, unit: 'call',       units: 'calls' },
+  CustomVoice:   { name: 'Custom Voice Action',   family: 'Agentforce Voice Actions', desc: 'Custom actions in voice',           production: 30,  sandbox: 24, unit: 'call',       units: 'calls' },
+  HelpAgent:     { name: 'Help Agent Resolution', family: 'Service',                  desc: 'Billed per resolution',            production: 400, sandbox: 0,  unit: 'resolution', units: 'resolutions' },
 };
 
-const EINSTEIN_RATES = {
-  Starter:  4,
-  Basic:    4,
-  Standard: 10,
-  Advanced: 38,
-};
-
-/* ════════════════════════════════════════════════════════
-   MODEL LISTS
-   Source: Large Language Model Support (Salesforce Help),
-   the live model-to-usage-type mapping. Retired models are
-   excluded; (Beta) labels are kept as the article has them.
-   ════════════════════════════════════════════════════════ */
-
+/* Source: Large Language Model Support (Salesforce Help). Retired models are
+   excluded; (Beta) labels are kept as the article has them. */
 const MODELS = {
-  Standard: [
-    "Nova Pro", "Claude Haiku 4.5", "Claude Sonnet 4.5", "Claude Sonnet 4.6",
-    "Claude Sonnet 5", "Nemotron 3 Super 120B (Beta)", "GPT 5.1", "GPT 5.2", "GPT 5.4",
-    "GPT 5.6 Terra", "GPT-4.1", "GPT-4o (GPT 4 Omni)", "GPT-5", "O3", "O4 Mini",
-    "Gemini 2.5 Pro", "Gemini 3.1 Pro (Beta)",
-  ],
   Basic: [
-    "Nova Lite", "Nemotron 3 Nano 30B (Beta)", "GPT 5.4 Mini", "GPT 5.6 Luna",
-    "GPT-4.1 Mini", "GPT-4o-mini (GPT 4 Omni Mini)", "GPT-5 Mini", "Gemini 2.5 Flash",
-    "Gemini 2.5 Flash Lite", "Gemini 3 Flash (Beta)", "Gemini 3.1 Flash Lite",
-    "Gemini 3.5 Flash",
+    'Nova Lite', 'Nemotron 3 Nano 30B (Beta)', 'GPT 5.4 Mini', 'GPT 5.6 Luna',
+    'GPT-4.1 Mini', 'GPT-4o-mini (GPT 4 Omni Mini)', 'GPT-5 Mini', 'Gemini 2.5 Flash',
+    'Gemini 2.5 Flash Lite', 'Gemini 3 Flash (Beta)', 'Gemini 3.1 Flash Lite',
+    'Gemini 3.5 Flash',
+  ],
+  Standard: [
+    'Nova Pro', 'Claude Haiku 4.5', 'Claude Sonnet 4.5', 'Claude Sonnet 4.6',
+    'Claude Sonnet 5', 'Nemotron 3 Super 120B (Beta)', 'GPT 5.1', 'GPT 5.2', 'GPT 5.4',
+    'GPT 5.6 Terra', 'GPT-4.1', 'GPT-4o (GPT 4 Omni)', 'GPT-5', 'O3', 'O4 Mini',
+    'Gemini 2.5 Pro', 'Gemini 3.1 Pro (Beta)',
   ],
   Advanced: [
-    "Claude Opus 4.5", "Claude Opus 4.6", "Claude Opus 4.7", "Claude Opus 4.8", "GPT 5.5",
-    "GPT 5.6 Sol",
+    'Claude Opus 4.5', 'Claude Opus 4.6', 'Claude Opus 4.7', 'Claude Opus 4.8', 'GPT 5.5',
+    'GPT 5.6 Sol',
   ],
-  Starter:  null,   // BYOLLM — any model the customer hosts
+  Starter: null, // BYOLLM: any model the customer hosts
 };
 
-/* ════════════════════════════════════════════════════════
-   CONSTANTS
-   ════════════════════════════════════════════════════════ */
-
-const TOKENS_PER_WORD  = 1 / 0.75;
+const WORDS_PER_TOKEN  = 0.75;
 const TOKENS_PER_CHUNK = 2000;
+
+const UNITS = {
+  flex:     { long: 'Flex Credits',      short: 'FC', rateKey: 'fc' },
+  einstein: { long: 'Einstein Requests', short: 'ER', rateKey: 'er' },
+};
+
+const QUICK = {
+  words:  [500, 1500, 3000, 7500],
+  tokens: [1000, 2000, 4000, 10000],
+  count:  [100, 1000, 10000, 100000],
+};
 
 /* ════════════════════════════════════════════════════════
    STATE
    ════════════════════════════════════════════════════════ */
 
-let state = {
-  system:            'flex',        // 'flex' | 'einstein'
-  creditType:        'prompts',     // 'prompts' | 'actions'
-  flexInputMode:     'words',       // 'words' | 'tokens'
-  einsteinInputMode: 'words',
-  actionEnv:         'production',
+const state = {
+  system: 'flex',       // 'flex' | 'einstein'
+  kind:   'prompts',    // 'prompts' | 'actions' (Einstein Requests always uses prompts)
+  tier:   'Standard',
+  mode:   'words',      // 'words' | 'tokens'
+  volume: null,
+  action: 'Standard',
+  env:    'production',
+  count:  null,
+};
+
+const effectiveKind = () => (state.system === 'einstein' ? 'prompts' : state.kind);
+
+/* ════════════════════════════════════════════════════════
+   CALCULATIONS: pure, no DOM
+   ════════════════════════════════════════════════════════ */
+
+function toTokens(value, mode) {
+  return mode === 'words' ? Math.ceil(value / WORDS_PER_TOKEN) : value;
+}
+
+function calcPrompt(system, tier, value, mode) {
+  const tokens = toTokens(value, mode);
+  const words  = mode === 'words' ? value : Math.round(tokens * WORDS_PER_TOKEN);
+  const chunks = Math.ceil(tokens / TOKENS_PER_CHUNK);
+  const rate   = TIERS[tier][UNITS[system].rateKey];
+  return { total: chunks * rate, tokens, words, chunks, rate };
+}
+
+function calcAction(action, env, count) {
+  const rate = ACTIONS[action][env];
+  return { total: count * rate, rate, count };
+}
+
+function calcRange(total) {
+  return { low: Math.round(total * 0.8), mid: total, high: Math.round(total * 1.5) };
+}
+
+/* ════════════════════════════════════════════════════════
+   ESTIMATE MODEL: everything the results panel needs
+   ════════════════════════════════════════════════════════ */
+
+const fmt = n => n.toLocaleString('en-US');
+
+function buildEstimate() {
+  const unit = UNITS[state.system];
+  const kind = effectiveKind();
+
+  if (kind === 'prompts') {
+    if (!state.volume) return { ready: false, unit };
+    const r    = calcPrompt(state.system, state.tier, state.volume, state.mode);
+    const tier = TIERS[state.tier];
+    const chunkWord = r.chunks === 1 ? 'chunk' : 'chunks';
+    const formula = (state.mode === 'words'
+      ? `${fmt(r.words)} words → ${fmt(r.tokens)} tokens → `
+      : `${fmt(r.tokens)} tokens → `) +
+      `${fmt(r.chunks)} ${chunkWord} × ${r.rate} ${unit.short} = ${fmt(r.total)} ${unit.short}`;
+
+    const breakdown = state.mode === 'words'
+      ? [['Input', `${fmt(r.words)} words`], ['Estimated tokens', `${fmt(r.tokens)}`, '÷ 0.75 words per token']]
+      : [['Input', `${fmt(r.tokens)} tokens`], ['≈ Words', `${fmt(r.words)}`]];
+    breakdown.push(
+      ['2K-token chunks', fmt(r.chunks), `⌈${fmt(r.tokens)} ÷ 2,000⌉, rounded up`],
+      [`${tier.name} rate`, `${r.rate} ${unit.short} / chunk`],
+      ['Total', `${fmt(r.total)} ${unit.long}`],
+    );
+
+    return {
+      ready: true, unit, total: r.total, formula, breakdown,
+      warnings: promptWarnings(r, unit),
+      steps: promptSteps(r, unit),
+      subject: `${tier.name} prompts`,
+    };
+  }
+
+  if (!state.count) return { ready: false, unit };
+  const a = ACTIONS[state.action];
+  const r = calcAction(state.action, state.env, state.count);
+  const envName = state.env === 'production' ? 'Production' : 'Sandbox';
+  const formula = `${fmt(r.count)} ${r.count === 1 ? a.unit : a.units} × ${r.rate} FC = ${fmt(r.total)} FC`;
+  return {
+    ready: true, unit, total: r.total, formula,
+    breakdown: [
+      ['Usage type', a.name],
+      ['Environment', envName],
+      [`${a.units[0].toUpperCase()}${a.units.slice(1)}`, fmt(r.count)],
+      ['Rate', `${r.rate} FC / ${a.unit}`],
+      ['Total', `${fmt(r.total)} Flex Credits`],
+    ],
+    warnings: actionWarnings(r, a),
+    steps: actionSteps(r, a),
+    subject: `${a.name}s (${envName.toLowerCase()})`,
+  };
+}
+
+function promptWarnings(r, unit) {
+  const w = [];
+  if (state.mode === 'words') {
+    w.push({ type: 'info', title: 'Words are approximate',
+      msg: 'Converted at 1 token ≈ 0.75 words. For proposals, use real token counts from API logs or a tokenizer.' });
+  } else if (state.volume >= 1000 && state.volume % 500 === 0) {
+    w.push({ type: 'warn', title: 'Round number',
+      msg: `${fmt(state.volume)} tokens looks like a guess. Measure real usage from test conversations before you commit.` });
+  }
+  if (state.tier === 'Advanced') {
+    const std = TIERS.Standard[unit.rateKey];
+    const mult = +(r.rate / std).toFixed(1);
+    w.push({ type: 'alert', title: 'Premium tier',
+      msg: `Advanced prompts cost ${r.rate} ${unit.short}, ${mult}× the Standard rate. Confirm the workload needs an Advanced model (Claude Opus 4.x, GPT 5.5, GPT 5.6 Sol).` });
+  }
+  if (state.tier === 'Starter') {
+    w.push({ type: 'info', title: 'BYOLLM selected',
+      msg: 'Confirm the customer has its own LLM integration and infrastructure before sizing with this tier.' });
+  }
+  if (r.total > 10000) {
+    w.push({ type: 'warn', title: 'Large estimate',
+      msg: `${fmt(r.total)} ${unit.long} is substantial. Validate it with pilot data before finalising a contract.` });
+  }
+  return w;
+}
+
+function actionWarnings(r, a) {
+  const w = [];
+  const sandbox = a.sandbox;
+  if (state.env === 'production' && r.count < 100 && sandbox < a.production) {
+    w.push({ type: 'info', title: 'Testing? Use sandbox',
+      msg: `A ${a.name.toLowerCase()} costs ${sandbox} FC in sandbox vs ${a.production} FC in production. Run PoCs and testing in sandbox.` });
+  }
+  if (r.count > 10000) {
+    w.push({ type: 'warn', title: 'High volume',
+      msg: `${fmt(r.count)} ${a.units} is significant. Check error handling, retry logic and seasonal peaks with the customer.` });
+  }
+  return w;
+}
+
+function commonSteps(total, unit) {
+  return [
+    { p: 'high', title: 'Budget for the high-usage scenario',
+      desc: `Plan for ${fmt(Math.round(total * 1.5))} ${unit.long} (+50%) to cover variance, retries and growth.` },
+    { p: 'high', title: 'Monitor usage from day one',
+      desc: 'Use Digital Wallet to track daily and weekly consumption for the first 30–60 days after launch.' },
+  ];
+}
+
+function closingSteps() {
+  return [
+    { p: 'medium', title: 'Review quarterly', desc: 'Compare actual with estimated consumption and adjust the forecast.' },
+    { p: 'low', title: 'Document your assumptions', desc: 'Record conversation length, daily active users and response complexity.' },
+  ];
+}
+
+function promptSteps(r, unit) {
+  const steps = [];
+  const guessed = state.mode === 'words' || state.volume % 1000 === 0;
+  steps.push(guessed
+    ? { p: 'high', title: 'Run test conversations', desc: 'Run 50–100 realistic conversations to measure actual token usage.' }
+    : { p: 'medium', title: 'Validate token measurements', desc: 'Make sure token counts come from API logs or a tokenizer, not estimates.' });
+  steps.push(...commonSteps(r.total, unit));
+  if (state.tier === 'Standard' || state.tier === 'Advanced') {
+    steps.push({ p: 'medium', title: 'Confirm the LLM tier',
+      desc: `Check that ${state.tier} models are needed. A lower tier may meet the use case for less.` });
+  }
+  return steps.concat(closingSteps());
+}
+
+function actionSteps(r, a) {
+  const steps = [{ p: 'high', title: `Count ${a.units} per conversation`,
+    desc: `Use test runs to see how many ${a.units} a typical conversation produces, then multiply by expected volume.` }];
+  steps.push(...commonSteps(r.total, UNITS.flex));
+  return steps.concat(closingSteps());
+}
+
+/* ════════════════════════════════════════════════════════
+   DOM HELPERS
+   ════════════════════════════════════════════════════════ */
+
+const $ = id => document.getElementById(id);
+const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const parseNum = v => {
+  const n = parseInt(String(v).replace(/[^\d]/g, ''), 10);
+  return Number.isFinite(n) && n > 0 ? n : null;
+};
+const setRadio = (name, value) => {
+  const input = document.querySelector(`input[name="${name}"][value="${value}"]`);
+  if (input) input.checked = true;
 };
 
 /* ════════════════════════════════════════════════════════
-   CORE CALCULATIONS — pure functions, no DOM side effects
+   STATIC BUILDS (run once)
    ════════════════════════════════════════════════════════ */
 
-function resolveTokens(value, mode) {
-  if (mode === 'words') {
-    const tokens = Math.ceil(value * TOKENS_PER_WORD);
-    return { tokens, words: value };
-  }
-  return { tokens: value, words: Math.round(value * 0.75) };
+function buildTierTiles() {
+  $('tier-tiles').innerHTML = Object.entries(TIERS).map(([key, t]) => `
+    <label class="tile">
+      <input type="radio" name="tier" value="${key}"${key === state.tier ? ' checked' : ''}>
+      <span class="tile-body">
+        <span class="tile-top"><span class="tile-title">${esc(t.name)}</span>${t.tag === 'BYOLLM' ? '<span class="tag tag-muted">BYOLLM</span>' : ''}</span>
+        <span class="tile-desc">${esc(t.desc)}</span>
+        <span class="tile-rate"><strong id="tier-rate-${key}"></strong> / 2K tokens</span>
+      </span>
+    </label>`).join('');
 }
 
-function calcFlexPrompts({ usageType, value, mode }) {
-  const { tokens, words } = resolveTokens(value, mode);
-  const chunks     = Math.ceil(tokens / TOKENS_PER_CHUNK);
-  const multiplier = FLEX_PROMPT_RATES[usageType];
-  const credits    = chunks * multiplier;
-  return { credits, tokens, words, chunks, multiplier, unit: 'Flex Credits' };
+function buildActionTiles() {
+  $('action-tiles').innerHTML = Object.entries(ACTIONS).map(([key, a]) => `
+    <label class="tile">
+      <input type="radio" name="action" value="${key}"${key === state.action ? ' checked' : ''}>
+      <span class="tile-body">
+        <span class="tile-top"><span class="tile-title">${esc(a.name)}</span></span>
+        <span class="tile-desc">${esc(a.desc)}</span>
+        <span class="tile-rate"><strong>${a.production} FC</strong> prod · ${a.sandbox} FC sandbox</span>
+      </span>
+    </label>`).join('');
 }
 
-function calcFlexActions({ actionType, actionCount, environment }) {
-  const rate = FLEX_ACTION_RATES[actionType]?.[environment];
-  const credits = actionCount * rate;
-  return { credits, actionCount, actionType, rate, environment, unit: 'Flex Credits' };
+function buildRateCards() {
+  const group = label => `<tr class="rc-group"><td colspan="4">${esc(label)}</td></tr>`;
+  const row = (key, label, prod, sand, per) => `
+    <tr data-rc="${key}">
+      <th scope="row">${esc(label)}</th>
+      <td class="num">${prod}</td><td class="num">${sand}</td><td class="per">${per}</td>
+    </tr>`;
+
+  const flexRows = [
+    group('Agentforce Actions'),
+    row('a:Standard', 'Standard Action', 20, 16, 'per call'),
+    row('a:Custom', 'Custom Action', 20, 16, 'per call'),
+    group('Agentforce Voice Actions'),
+    row('a:StandardVoice', 'Standard Voice Action', 30, 24, 'per call'),
+    row('a:CustomVoice', 'Custom Voice Action', 30, 24, 'per call'),
+    group('Bring Your Own Large Language Models'),
+    row('p:Starter', 'Starter Prompts', TIERS.Starter.fc, TIERS.Starter.fc, 'per 2K tokens'),
+    group('Salesforce-enabled foundational LLMs'),
+    row('p:Basic', 'Basic Prompts', TIERS.Basic.fc, TIERS.Basic.fc, 'per 2K tokens'),
+    row('p:Standard', 'Standard Prompts', TIERS.Standard.fc, TIERS.Standard.fc, 'per 2K tokens'),
+    row('p:Advanced', 'Advanced Prompts', TIERS.Advanced.fc, TIERS.Advanced.fc, 'per 2K tokens'),
+    group('Service'),
+    row('a:HelpAgent', 'Help Agent Resolutions', ACTIONS.HelpAgent.production, ACTIONS.HelpAgent.sandbox, 'per resolution'),
+  ].join('');
+
+  $('rc-flex').innerHTML = `
+    <table class="rc-table">
+      <thead><tr><th scope="col">Usage type</th><th scope="col" class="num">Production</th><th scope="col" class="num">Sandbox</th><th scope="col" class="per">Unit</th></tr></thead>
+      <tbody>${flexRows}</tbody>
+    </table>`;
+
+  const erRow = (key, label) => `
+    <tr data-rc="p:${key}"><th scope="row">${esc(label)}</th><td class="num">${TIERS[key].er}</td><td class="per">per 2K tokens</td></tr>`;
+  $('rc-einstein').innerHTML = `
+    <table class="rc-table">
+      <thead><tr><th scope="col">Usage type</th><th scope="col" class="num">Einstein Requests</th><th scope="col" class="per">Unit</th></tr></thead>
+      <tbody>
+        <tr class="rc-group"><td colspan="3">Bring Your Own Large Language Models</td></tr>
+        ${erRow('Starter', 'Starter Prompts')}
+        <tr class="rc-group"><td colspan="3">Salesforce-enabled foundational LLMs</td></tr>
+        ${erRow('Basic', 'Basic Prompts')}
+        ${erRow('Standard', 'Standard Prompts')}
+        ${erRow('Advanced', 'Advanced Prompts')}
+      </tbody>
+    </table>
+    <p class="table-note">Actions are not metered in Einstein Requests. Starter was reduced from 7 to 4 ER on Oct 24, 2025, and Standard stayed at 10 ER.</p>`;
 }
 
-function calcEinsteinRequests({ usageType, value, mode }) {
-  const { tokens, words } = resolveTokens(value, mode);
-  const chunks     = Math.ceil(tokens / TOKENS_PER_CHUNK);
-  const multiplier = EINSTEIN_RATES[usageType];
-  const requests   = chunks * multiplier;
-  return { credits: requests, tokens, words, chunks, multiplier, unit: 'Einstein Requests' };
-}
-
-function calcRange(expected) {
-  return {
-    low:  Math.round(expected * 0.8),
-    mid:  expected,
-    high: Math.round(expected * 1.5),
-  };
-}
-
-/* ════════════════════════════════════════════════════════
-   CONTEXT WARNINGS
-   ════════════════════════════════════════════════════════ */
-
-function buildWarnings(result, ctx) {
-  const warnings = [];
-
-  if ((ctx.mode === 'words' && ctx.system !== 'actions') ||
-      (ctx.system === 'flex' && ctx.creditType === 'prompts' && state.flexInputMode === 'words') ||
-      (ctx.system === 'einstein' && state.einsteinInputMode === 'words')) {
-    warnings.push({
-      type: 'info',
-      title: 'Word count approximation',
-      msg: 'Using 1 token ≈ 0.75 words. For proposals or contracts, use actual token counts from API logs or a tokenizer tool.',
-    });
-  }
-
-  const inputVal = ctx.inputValue;
-  if (inputVal && inputVal >= 500 && inputVal % 500 === 0) {
-    warnings.push({
-      type: 'warn',
-      title: 'Round number detected',
-      msg: `${inputVal.toLocaleString()} is likely an estimate. Run test conversations to measure actual usage before committing.`,
-    });
-  }
-
-  if (ctx.usageType === 'Advanced') {
-    warnings.push({
-      type: 'alert',
-      title: 'Advanced is the premium tier',
-      msg: 'Advanced prompts bill at 16 FC / 38 ER — 4x the Standard rate. Confirm the workload actually needs an Advanced model (Claude Opus 4.x, GPT 5.5, GPT 5.6 Sol) before sizing at this rate.',
-    });
-  }
-
-  if (ctx.usageType === 'Starter') {
-    warnings.push({
-      type: 'info',
-      title: 'BYOLLM selected',
-      msg: 'Confirm the customer has their own LLM integration capability and infrastructure before sizing with this tier.',
-    });
-  }
-
-  if (result.credits > 10000 && ctx.creditType !== 'actions') {
-    warnings.push({
-      type: 'warn',
-      title: 'Large estimate',
-      msg: `${result.credits.toLocaleString()} ${result.unit} is substantial. Validate with actual pilot data before finalising any contract.`,
-    });
-  }
-
-  if (ctx.creditType === 'actions' && ctx.environment === 'production' && ctx.actionCount < 100) {
-    const sandboxRate = FLEX_ACTION_RATES[ctx.actionType]?.sandbox;
-    warnings.push({
-      type: 'info',
-      title: 'Consider sandbox for testing',
-      msg: `Sandbox ${ctx.actionTypeLabel.toLowerCase()} cost ${sandboxRate} FC vs ${result.rate} FC in Production. Use Sandbox for PoC and testing phases.`,
-    });
-  }
-
-  if (ctx.creditType === 'actions' && ctx.actionCount > 10000) {
-    warnings.push({
-      type: 'warn',
-      title: 'High action volume',
-      msg: `${ctx.actionCount.toLocaleString()} calls is significant. Have you discussed error handling, retry logic, and seasonal peaks with the customer?`,
-    });
-  }
-
-  return warnings;
-}
-
-/* ════════════════════════════════════════════════════════
-   NEXT STEPS
-   ════════════════════════════════════════════════════════ */
-
-function buildNextSteps(result, ctx) {
-  const steps  = [];
-  const unit   = result.unit;
-  const highVal = Math.round(result.credits * 1.5);
-
-  if (state.flexInputMode === 'words' || state.einsteinInputMode === 'words' ||
-      (ctx.inputValue && ctx.inputValue % 1000 === 0)) {
-    steps.push({
-      priority: 'high',
-      title: 'Run test conversations',
-      desc: 'Execute 50–100 real conversations with the customer to measure actual token usage and validate your estimates.',
-    });
-  } else {
-    steps.push({
-      priority: 'medium',
-      title: 'Validate token measurements',
-      desc: 'Confirm token counts come from real API logs or a tokenizer — not from estimation.',
-    });
-  }
-
-  steps.push({
-    priority: 'high',
-    title: 'Budget for the high-usage scenario',
-    desc: `Plan for ${highVal.toLocaleString()} ${unit} (+50% buffer) to cover real-world variance, retries, and growth.`,
-  });
-
-  steps.push({
-    priority: 'high',
-    title: 'Implement usage monitoring',
-    desc: 'Set up Digital Wallet dashboards to track daily and weekly consumption during the first 30–60 days post-launch.',
-  });
-
-  if (ctx.usageType === 'Standard' || ctx.usageType === 'Advanced') {
-    steps.push({
-      priority: 'medium',
-      title: 'Confirm LLM tier requirement',
-      desc: `Validate that ${ctx.usageType} tier models are required. Basic tier models may meet the use case at lower cost.`,
-    });
-  }
-
-  steps.push({
-    priority: 'medium',
-    title: 'Schedule quarterly reviews',
-    desc: 'Review actual vs estimated consumption quarterly and adjust the forecast based on real data.',
-  });
-
-  steps.push({
-    priority: 'low',
-    title: 'Document all assumptions',
-    desc: 'Record avg. conversation length, daily active users, and response complexity for future reference.',
-  });
-
-  return steps;
-}
-
-/* ════════════════════════════════════════════════════════
-   DOM RENDER HELPERS
-   ════════════════════════════════════════════════════════ */
-
-function el(id) { return document.getElementById(id); }
-
-function renderWarnings(warnings) {
-  const icons = { info: 'ℹ', warn: '⚠', alert: '!' };
-  el('context-warnings').innerHTML = warnings.map(w => `
-    <div class="ctx-warning ${w.type}">
-      <span class="ctx-warning-icon">${icons[w.type]}</span>
-      <div class="ctx-warning-body">
-        <div class="ctx-warning-title">${w.title}</div>
-        <div>${w.msg}</div>
-      </div>
-    </div>
-  `).join('');
-}
-
-function renderHero(result) {
-  el('result-label').textContent = result.unit;
-  el('result-value').textContent = result.credits.toLocaleString();
-  el('result-unit').textContent  = result.unit === 'Flex Credits' ? 'FC' : 'ER';
-}
-
-function renderFormula(text) {
-  el('result-formula').textContent = text;
-}
-
-function renderRange(result) {
-  const r = calcRange(result.credits);
-  el('band-low').textContent  = r.low.toLocaleString();
-  el('band-mid').textContent  = r.mid.toLocaleString();
-  el('band-high').textContent = r.high.toLocaleString();
-  el('range-section').style.display = '';
-}
-
-function renderBreakdown(rows) {
-  el('breakdown').style.display = '';
-  el('breakdown-rows').innerHTML = rows.map(([key, val, note]) => `
-    <div class="breakdown-row">
-      <span class="bd-key">${key}</span>
-      <span class="bd-val">${val}${note ? `<br><span class="bd-note">${note}</span>` : ''}</span>
-    </div>
-  `).join('');
-}
-
-function renderRateCard(system, activeType, activeTier) {
-  const isEinstein = system === 'einstein';
-  el('rate-card-title').textContent = isEinstein ? 'Einstein Requests rate card' : 'Flex Credits rate card';
-
-  let rows = '';
-  if (activeType === 'prompts' || system === 'einstein') {
-    const rates  = isEinstein ? EINSTEIN_RATES : FLEX_PROMPT_RATES;
-    const unit   = isEinstein ? 'ER' : 'FC';
-    const labels = {
-      Starter: 'Starter (BYOLLM)',
-      Basic:   'Basic prompts',
-      Standard:'Standard prompts',
-      Advanced:'Advanced prompts',
-    };
-    rows = Object.entries(rates).map(([tier, rate]) => {
-      const active = tier === activeTier ? 'active-tier' : '';
-      return `<div class="rate-row ${active}"><span class="rr-label">${labels[tier]}</span><span class="rr-val">${rate} ${unit}</span></div>`;
-    }).join('');
-  } else {
-    rows = [
-      ['Standard Action (Production)', 'Standard', 'production'],
-      ['Standard Action (Sandbox)', 'Standard', 'sandbox'],
-      ['Custom Action (Production)', 'Custom', 'production'],
-      ['Custom Action (Sandbox)', 'Custom', 'sandbox'],
-      ['Standard Voice Action (Production)', 'StandardVoice', 'production'],
-      ['Standard Voice Action (Sandbox)', 'StandardVoice', 'sandbox'],
-      ['Custom Voice Action (Production)', 'CustomVoice', 'production'],
-      ['Custom Voice Action (Sandbox)', 'CustomVoice', 'sandbox'],
-    ].map(([label, type, env]) => {
-      const active = activeTier === `${type}:${env}` ? 'active-tier' : '';
-      return `<div class="rate-row ${active}"><span class="rr-label">${label}</span><span class="rr-val">${FLEX_ACTION_RATES[type][env]} FC</span></div>`;
-    }).join('');
-  }
-
-  el('rate-rows').innerHTML = rows;
-}
-
-function renderNextSteps(steps) {
-  el('next-steps').style.display = '';
-  el('next-steps-list').innerHTML = steps.map(s => `
-    <div class="step-item">
-      <span class="step-dot ${s.priority}"></span>
-      <div class="step-text">
-        <strong>${s.title}</strong>
-        <span>${s.desc}</span>
-      </div>
-    </div>
-  `).join('');
-}
-
-/* ── Rate tag pills ── */
-function pill(cls, rate, label) {
-  return `<span class="rate-tag ${cls}"><span class="rt-dot"></span><span class="rt-rate">${rate}</span><span class="rt-label">${label}</span></span>`;
-}
-
-function renderTierPills(containerId, chipsId, usageType, system) {
-  const fcRate = FLEX_PROMPT_RATES[usageType];
-  const erRate = EINSTEIN_RATES[usageType];
-
-  let pillsHtml = '';
-  if (system === 'flex' || system === 'both') {
-    pillsHtml += pill('fc', fcRate + ' FC', 'per 2K tokens');
-  }
-  if (system === 'einstein' || system === 'both') {
-    pillsHtml += pill('er', erRate + ' ER', 'per 2K tokens');
-  }
-  el(containerId).innerHTML = pillsHtml;
-
-  const models = MODELS[usageType];
-  let chipsHtml = '';
-  if (models && models.length) {
-    chipsHtml = models.map(m => `<span class="readonly-chip">${m}</span>`).join('');
-  } else if (usageType === 'Starter') {
-    chipsHtml = `<span class="readonly-chip">Any BYOLLM integration</span>`;
-  }
-  el(chipsId).innerHTML = chipsHtml;
-}
-
-function hideResults() {
-  el('result-label').textContent = 'Enter values to calculate';
-  el('result-value').textContent = '—';
-  el('result-unit').textContent  = '';
-  el('result-formula').textContent = '';
-  el('range-section').style.display = 'none';
-  el('breakdown').style.display    = 'none';
-  el('next-steps').style.display   = 'none';
-  el('context-warnings').innerHTML = '';
-}
-
-/* ════════════════════════════════════════════════════════
-   MAIN UPDATE
-   ════════════════════════════════════════════════════════ */
-
-function updateResult() {
-  try {
-    if (state.system === 'flex') {
-      state.creditType === 'prompts' ? updateFlexPrompts() : updateFlexActions();
-    } else {
-      updateEinsteinRequests();
-    }
-  } catch (e) {
-    console.error('Calculator error:', e);
-    hideResults();
-  }
-}
-
-function updateFlexPrompts() {
-  const usageType = el('usageType').value;
-  const mode      = state.flexInputMode;
-  const rawInput  = mode === 'words'
-    ? parseInt(el('wordCount').value, 10)
-    : parseInt(el('tokenCount').value, 10);
-
-  if (isNaN(rawInput) || rawInput <= 0) {
-    hideResults();
-    renderRateCard('flex', 'prompts', usageType);
-    return;
-  }
-
-  const result = calcFlexPrompts({ usageType, value: rawInput, mode });
-  const ctx    = { system: 'flex', creditType: 'prompts', usageType, mode, inputValue: rawInput };
-
-  renderHero(result);
-  renderRange(result);
-  renderFormula(
-    mode === 'words'
-      ? `${rawInput.toLocaleString()} words → ${result.tokens.toLocaleString()} tokens → ${result.chunks} chunks × ${result.multiplier} FC = ${result.credits.toLocaleString()} FC`
-      : `${result.tokens.toLocaleString()} tokens → ${result.chunks} chunks × ${result.multiplier} FC = ${result.credits.toLocaleString()} FC`
-  );
-  renderBreakdown(mode === 'words' ? [
-    ['Input (words)',            `${result.words.toLocaleString()} words`],
-    ['Estimated tokens',         `${result.tokens.toLocaleString()} tokens`, '÷ 0.75 conversion'],
-    ['2K-token chunks',          `${result.chunks}`, `⌈${result.tokens.toLocaleString()} ÷ 2,000⌉`],
-    ['Rate (' + usageType + ')', `${result.multiplier} FC per chunk`],
-    ['Total',                    `${result.credits.toLocaleString()} Flex Credits`],
-  ] : [
-    ['Input (tokens)',           `${result.tokens.toLocaleString()} tokens`],
-    ['≈ Words',                  `${result.words.toLocaleString()} words`],
-    ['2K-token chunks',          `${result.chunks}`, `⌈${result.tokens.toLocaleString()} ÷ 2,000⌉`],
-    ['Rate (' + usageType + ')', `${result.multiplier} FC per chunk`],
-    ['Total',                    `${result.credits.toLocaleString()} Flex Credits`],
-  ]);
-  renderRateCard('flex', 'prompts', usageType);
-  renderWarnings(buildWarnings(result, ctx));
-  renderNextSteps(buildNextSteps(result, ctx));
-}
-
-function getActionTypeLabel(actionType) {
-  const labels = {
-    Standard: 'Standard Action',
-    Custom: 'Custom Action',
-    StandardVoice: 'Standard Voice Action',
-    CustomVoice: 'Custom Voice Action',
-  };
-  return labels[actionType] || actionType;
-}
-
-function updateFlexActions() {
-  const actionType  = el('actionType').value;
-  const actionCount = parseInt(el('actionCount').value, 10);
-  const environment = state.actionEnv;
-
-  if (isNaN(actionCount) || actionCount <= 0) {
-    hideResults();
-    renderRateCard('flex', 'actions', `${actionType}:${environment}`);
-    return;
-  }
-
-  const result = calcFlexActions({ actionType, actionCount, environment });
-  const actionTypeLabel = getActionTypeLabel(actionType);
-  const ctx = {
-    system: 'flex',
-    creditType: 'actions',
-    actionType,
-    actionTypeLabel,
-    actionCount,
-    environment,
-  };
-
-  renderHero(result);
-  renderRange(result);
-  renderFormula(`${actionCount.toLocaleString()} ${actionTypeLabel.toLowerCase()} calls × ${result.rate} FC = ${result.credits.toLocaleString()} FC`);
-  renderBreakdown([
-    ['Action type',  actionTypeLabel],
-    ['Action calls', actionCount.toLocaleString()],
-    ['Environment',  environment.charAt(0).toUpperCase() + environment.slice(1)],
-    ['Rate',         `${result.rate} FC per call`],
-    ['Total',        `${result.credits.toLocaleString()} Flex Credits`],
-  ]);
-  renderRateCard('flex', 'actions', `${actionType}:${environment}`);
-  renderWarnings(buildWarnings(result, ctx));
-  renderNextSteps(buildNextSteps(result, ctx));
-}
-
-function updateEinsteinRequests() {
-  const usageType = el('erUsageType').value;
-  const mode      = state.einsteinInputMode;
-  const rawInput  = mode === 'words'
-    ? parseInt(el('erWordCount').value, 10)
-    : parseInt(el('erTokenCount').value, 10);
-
-  if (isNaN(rawInput) || rawInput <= 0) {
-    hideResults();
-    renderRateCard('einstein', 'prompts', usageType);
-    return;
-  }
-
-  const result = calcEinsteinRequests({ usageType, value: rawInput, mode });
-  const ctx    = { system: 'einstein', creditType: 'prompts', usageType, mode, inputValue: rawInput };
-
-  renderHero(result);
-  renderRange(result);
-  renderFormula(
-    mode === 'words'
-      ? `${rawInput.toLocaleString()} words → ${result.tokens.toLocaleString()} tokens → ${result.chunks} chunks × ${result.multiplier} ER = ${result.credits.toLocaleString()} ER`
-      : `${result.tokens.toLocaleString()} tokens → ${result.chunks} chunks × ${result.multiplier} ER = ${result.credits.toLocaleString()} ER`
-  );
-  renderBreakdown(mode === 'words' ? [
-    ['Input (words)',            `${result.words.toLocaleString()} words`],
-    ['Estimated tokens',         `${result.tokens.toLocaleString()} tokens`, '÷ 0.75 conversion'],
-    ['2K-token chunks',          `${result.chunks}`, `⌈${result.tokens.toLocaleString()} ÷ 2,000⌉`],
-    ['Rate (' + usageType + ')', `${result.multiplier} ER per chunk`],
-    ['Total',                    `${result.credits.toLocaleString()} Einstein Requests`],
-  ] : [
-    ['Input (tokens)',           `${result.tokens.toLocaleString()} tokens`],
-    ['≈ Words',                  `${result.words.toLocaleString()} words`],
-    ['2K-token chunks',          `${result.chunks}`, `⌈${result.tokens.toLocaleString()} ÷ 2,000⌉`],
-    ['Rate (' + usageType + ')', `${result.multiplier} ER per chunk`],
-    ['Total',                    `${result.credits.toLocaleString()} Einstein Requests`],
-  ]);
-  renderRateCard('einstein', 'prompts', usageType);
-  renderWarnings(buildWarnings(result, ctx));
-  renderNextSteps(buildNextSteps(result, ctx));
-}
-
-/* ════════════════════════════════════════════════════════
-   UI STATE SWITCHERS
-   ════════════════════════════════════════════════════════ */
-
-function switchSystem(system) {
-  state.system = system;
-  el('btn-flex').classList.toggle('active', system === 'flex');
-  el('btn-einstein').classList.toggle('active', system === 'einstein');
-  toggleDisplay('flex-section',         system === 'flex');
-  toggleDisplay('einstein-section',     system === 'einstein');
-  toggleDisplay('system-note-flex',     system === 'flex');
-  toggleDisplay('system-note-einstein', system === 'einstein');
-  clearInputs();
-  updateResult();
-}
-
-function switchCreditType(type) {
-  state.creditType = type;
-  el('tab-prompts').classList.toggle('active', type === 'prompts');
-  el('tab-actions').classList.toggle('active', type === 'actions');
-  toggleDisplay('prompts-panel', type === 'prompts');
-  toggleDisplay('actions-panel', type === 'actions');
-  updateResult();
-}
-
-function switchInputMode(mode, system) {
-  if (system === 'flex') {
-    state.flexInputMode = mode;
-    el('mode-words').classList.toggle('active',  mode === 'words');
-    el('mode-tokens').classList.toggle('active', mode === 'tokens');
-    toggleDisplay('flex-word-group',  mode === 'words');
-    toggleDisplay('flex-token-group', mode === 'tokens');
-    if (mode === 'words') el('tokenCount').value = '';
-    else                  el('wordCount').value  = '';
-  } else {
-    state.einsteinInputMode = mode;
-    el('er-mode-words').classList.toggle('active',  mode === 'words');
-    el('er-mode-tokens').classList.toggle('active', mode === 'tokens');
-    toggleDisplay('er-word-group',  mode === 'words');
-    toggleDisplay('er-token-group', mode === 'tokens');
-    if (mode === 'words') el('erTokenCount').value = '';
-    else                  el('erWordCount').value  = '';
-  }
-  updateResult();
-}
-
-function setActionEnv(env) {
-  state.actionEnv = env;
-  el('action-env-prod').classList.toggle('active', env === 'production');
-  el('action-env-sand').classList.toggle('active', env === 'sandbox');
-  updateResult();
-}
-
-function onUsageTypeChange() {
-  renderTierPills('tier-pill-row', 'model-chips', el('usageType').value, 'flex');
-  updateResult();
-}
-
-function onERUsageTypeChange() {
-  renderTierPills('er-tier-pill-row', 'er-model-chips', el('erUsageType').value, 'einstein');
-  updateResult();
-}
-
-/* ════════════════════════════════════════════════════════
-   MODEL REFERENCE TIER CARDS
-   ════════════════════════════════════════════════════════ */
-
-function buildTierCards() {
-  const tiers = [
-    {
-      id: 'standard', label: 'Standard prompts',
-      fc: FLEX_PROMPT_RATES.Standard, er: EINSTEIN_RATES.Standard,
-      models: MODELS.Standard, note: null,
-    },
-    {
-      id: 'basic', label: 'Basic prompts',
-      fc: FLEX_PROMPT_RATES.Basic, er: EINSTEIN_RATES.Basic,
-      models: MODELS.Basic, note: 'New tier as of Oct 24, 2025. Optimised smaller models.',
-    },
-    {
-      id: 'starter', label: 'Starter (BYOLLM)',
-      fc: FLEX_PROMPT_RATES.Starter, er: EINSTEIN_RATES.Starter,
-      models: null,
-      note: 'Bring Your Own Large Language Model. Customer provides LLM infrastructure. ER multiplier reduced from 7 → 4 on Oct 24, 2025.',
-    },
-    {
-      id: 'advanced', label: 'Advanced prompts',
-      fc: FLEX_PROMPT_RATES.Advanced, er: EINSTEIN_RATES.Advanced,
-      models: MODELS.Advanced,
-      note: 'Highest-tier models. New tier as of Oct 24, 2025; Salesforce began metering Advanced prompts on Jul 21, 2026.',
-    },
-  ];
-
-  el('tier-cards').innerHTML = tiers.map(t => {
-    const modelList = t.models
-      ? `<ul class="tier-model-list">${t.models.map(m => `<li>${m}</li>`).join('')}</ul>`
-      : '';
-    const noteEl = t.note ? `<p class="tier-note">${t.note}</p>` : '';
-    const warnPill = '';
+function buildModelGrid() {
+  const total = ['Basic', 'Standard', 'Advanced'].reduce((n, k) => n + MODELS[k].length, 0);
+  $('models-sub').textContent = `${total} Salesforce-managed models, per Large Language Model Support. Starter covers any model the customer brings.`;
+  $('model-grid').innerHTML = Object.entries(TIERS).map(([key, t]) => {
+    const models = MODELS[key];
+    const chips = models
+      ? models.map(m => `<span class="chip-static">${esc(m)}</span>`).join('')
+      : '<span class="chip-static">Any BYOLLM integration</span>';
     return `
-      <div class="tier-card" id="tier-card-${t.id}">
-        <div class="tier-card-header" onclick="toggleTierCard('${t.id}')">
-          <div class="tier-card-top">
-            <span class="tier-card-label">${t.label}</span>
-            <span class="tier-chevron">▼</span>
-          </div>
-          <div class="tier-card-rates">
-            <span class="rate-tag fc"><span class="rt-dot"></span><span class="rt-rate">${t.fc} FC</span><span class="rt-label">flex credits</span></span>
-            <span class="rate-tag er"><span class="rt-dot"></span><span class="rt-rate">${t.er} ER</span><span class="rt-label">einstein req</span></span>
-            ${warnPill}
-          </div>
-        </div>
-        <div class="tier-card-body">
-          ${modelList}
-          ${noteEl}
-        </div>
-      </div>
-    `;
+      <article class="model-card">
+        <header>
+          <h3>${esc(t.name)}</h3>
+          <span class="model-count">${models ? `${models.length} models` : 'BYOLLM'}</span>
+        </header>
+        <div class="model-rates"><span class="tag tag-fc">${t.fc} FC</span><span class="tag tag-er">${t.er} ER</span><span class="model-per">per 2K tokens</span></div>
+        <div class="chips">${chips}</div>
+      </article>`;
   }).join('');
 }
 
-function toggleTierCard(id) {
-  el('tier-card-' + id).classList.toggle('open');
+/* ════════════════════════════════════════════════════════
+   RENDER (on every state change)
+   ════════════════════════════════════════════════════════ */
+
+function renderQuick(containerId, values, current) {
+  const box = $(containerId);
+  const key = values.join(',');
+  if (box.dataset.set !== key) { // rebuild only when the set changes, so focus survives
+    box.dataset.set = key;
+    box.innerHTML = values.map(v =>
+      `<button type="button" class="chip" data-value="${v}">${fmt(v)}</button>`).join('');
+  }
+  box.querySelectorAll('button').forEach(b => {
+    const on = Number(b.dataset.value) === current;
+    b.classList.toggle('is-active', on);
+    b.setAttribute('aria-pressed', on ? 'true' : 'false');
+  });
+}
+
+function renderInputs() {
+  const kind = effectiveKind();
+  const unit = UNITS[state.system];
+  document.body.dataset.system = state.system;
+
+  // Step 2: kind selector vs Einstein note
+  $('kind-seg').hidden = state.system === 'einstein';
+  $('er-note').hidden  = state.system !== 'einstein';
+  $('kind-sub').textContent = state.system === 'einstein'
+    ? 'Einstein Requests are billed per 2K tokens of prompts.'
+    : 'Prompts are billed per 2K tokens. Actions are billed per call.';
+
+  $('card-tier').hidden   = kind !== 'prompts';
+  $('card-volume').hidden = kind !== 'prompts';
+  $('card-action').hidden = kind !== 'actions';
+  $('card-count').hidden  = kind !== 'actions';
+
+  // Tier rates follow the selected meter
+  Object.keys(TIERS).forEach(k => { $(`tier-rate-${k}`).textContent = `${TIERS[k][unit.rateKey]} ${unit.short}`; });
+  const models = MODELS[state.tier];
+  $('tier-models-label').textContent = models
+    ? `${models.length} models in ${TIERS[state.tier].name}`
+    : 'Starter covers any model you bring';
+  $('tier-model-chips').innerHTML = models
+    ? models.map(m => `<span class="chip-static">${esc(m)}</span>`).join('')
+    : '<span class="chip-static">Any BYOLLM integration</span>';
+
+  // Volume
+  $('volume-unit').textContent = state.mode;
+  $('volume').placeholder = state.mode === 'words' ? 'e.g. 1,500' : 'e.g. 2,000';
+  $('volume-caption').innerHTML = state.mode === 'words'
+    ? 'Converted at 1 token ≈ 0.75 words, so 1,500 words ≈ 2,000 tokens = 1 chunk.'
+    : 'For accuracy, use exact counts from API logs or a <a href="https://platform.openai.com/tokenizer" target="_blank" rel="noopener">tokenizer</a>.';
+  renderQuick('volume-quick', QUICK[state.mode], state.volume);
+
+  // Actions
+  const a = ACTIONS[state.action];
+  $('env-rate-production').textContent = `${a.production} FC`;
+  $('env-rate-sandbox').textContent    = `${a.sandbox} FC`;
+  $('count-unit').textContent = a.units;
+  renderQuick('count-quick', QUICK.count, state.count);
+}
+
+function renderResults(est) {
+  const { unit } = est;
+  $('result-kicker').textContent = `Estimated ${unit.long}`;
+  $('result-unit').textContent = unit.short;
+
+  const show = est.ready;
+  $('bands').hidden = !show;
+  $('breakdown-panel').hidden = !show;
+  $('steps-panel').hidden = !show;
+  $('copy-btn').disabled = !show;
+  $('result-card').classList.toggle('is-empty', !show);
+
+  if (!show) {
+    $('result-value').textContent = '—';
+    $('result-formula').textContent = effectiveKind() === 'prompts'
+      ? 'Pick a quick size or type a volume to see the estimate.'
+      : 'Pick a quick size or type a number of calls to see the estimate.';
+    $('warnings').innerHTML = '';
+    $('mb-value').textContent = '—';
+    return;
+  }
+
+  $('result-value').textContent = fmt(est.total);
+  $('result-formula').textContent = est.formula;
+  const r = calcRange(est.total);
+  $('band-low').textContent  = fmt(r.low);
+  $('band-mid').textContent  = fmt(r.mid);
+  $('band-high').textContent = fmt(r.high);
+
+  const icons = { info: 'i', warn: '!', alert: '!' };
+  $('warnings').innerHTML = est.warnings.map(w => `
+    <div class="callout callout-${w.type}" role="note">
+      <span class="callout-icon" aria-hidden="true">${icons[w.type]}</span>
+      <div><strong>${esc(w.title)}</strong><span>${esc(w.msg)}</span></div>
+    </div>`).join('');
+
+  $('breakdown').innerHTML = est.breakdown.map(([k, v, note], i, all) => `
+    <div class="bd-row${i === all.length - 1 ? ' bd-total' : ''}">
+      <dt>${esc(k)}</dt>
+      <dd>${esc(v)}${note ? `<small>${esc(note)}</small>` : ''}</dd>
+    </div>`).join('');
+
+  $('steps').innerHTML = est.steps.map(s => `
+    <li class="step-item"><span class="dot dot-${s.p}" aria-hidden="true"></span>
+      <div><strong>${esc(s.title)}</strong><span>${esc(s.desc)}</span></div></li>`).join('');
+
+  $('mb-label').textContent = est.subject;
+  $('mb-value').textContent = `${fmt(est.total)} ${unit.short}`;
+}
+
+function renderRateCard() {
+  const rc = document.querySelector('input[name="rc"]:checked').value;
+  $('rc-flex').hidden = rc !== 'flex';
+  $('rc-einstein').hidden = rc !== 'einstein';
+  $('rate-card-sub').textContent = rc === 'flex'
+    ? `Flex Credits multipliers, checked against the official rate card on ${RATE_CARD_CHECKED}. Your current selection is highlighted.`
+    : 'Einstein Requests multipliers, effective Oct 24, 2025. Your current selection is highlighted.';
+  const activeKey = effectiveKind() === 'prompts' ? `p:${state.tier}` : `a:${state.action}`;
+  document.querySelectorAll('.rc-table tr[data-rc]').forEach(tr => {
+    tr.classList.toggle('is-active', tr.dataset.rc === activeKey);
+  });
+}
+
+function syncHash() {
+  const p = new URLSearchParams({ s: state.system, k: state.kind });
+  if (effectiveKind() === 'prompts') {
+    p.set('t', state.tier); p.set('m', state.mode);
+    if (state.volume) p.set('v', state.volume);
+  } else {
+    p.set('a', state.action); p.set('e', state.env);
+    if (state.count) p.set('c', state.count);
+  }
+  history.replaceState(null, '', `#${p.toString()}`);
+}
+
+let lastEstimate = null;
+function render() {
+  renderInputs();
+  lastEstimate = buildEstimate();
+  renderResults(lastEstimate);
+  renderRateCard();
+  syncHash();
+  updateMobileBar();
 }
 
 /* ════════════════════════════════════════════════════════
-   UTILITIES
+   EVENTS
    ════════════════════════════════════════════════════════ */
 
-function toggleDisplay(id, show) {
-  const elem = el(id);
-  if (!elem) return;
-  elem.classList.toggle('hidden', !show);
+function onRadioChange(e) {
+  const { name, value } = e.target;
+  switch (name) {
+    case 'system':
+      state.system = value;
+      setRadio('rc', value);
+      break;
+    case 'kind':   state.kind = value; break;
+    case 'tier':   state.tier = value; break;
+    case 'action': state.action = value; break;
+    case 'env':    state.env = value; break;
+    case 'rc':     renderRateCard(); return;
+    case 'mode': {
+      // Convert the current volume so the user keeps their number.
+      if (state.volume) {
+        state.volume = value === 'tokens'
+          ? toTokens(state.volume, 'words')
+          : Math.round(state.volume * WORDS_PER_TOKEN);
+        $('volume').value = fmt(state.volume);
+      }
+      state.mode = value;
+      break;
+    }
+    default: return;
+  }
+  render();
 }
 
-function clearInputs() {
-  ['wordCount', 'tokenCount', 'erWordCount', 'erTokenCount', 'actionCount'].forEach(id => {
-    const input = el(id);
-    if (input) input.value = '';
+function bindNumberInput(inputId, key) {
+  const input = $(inputId);
+  input.addEventListener('input', () => { state[key] = parseNum(input.value); render(); });
+  input.addEventListener('blur',  () => { if (state[key]) input.value = fmt(state[key]); });
+}
+
+function bindQuick(containerId, inputId, key) {
+  $(containerId).addEventListener('click', e => {
+    const btn = e.target.closest('button[data-value]');
+    if (!btn) return;
+    state[key] = Number(btn.dataset.value);
+    $(inputId).value = fmt(state[key]);
+    render();
   });
-  hideResults();
+}
+
+async function copyEstimate() {
+  const est = lastEstimate;
+  if (!est || !est.ready) return;
+  const r = calcRange(est.total);
+  const text = [
+    `Agentforce estimate: ${est.subject} (${est.unit.long})`,
+    est.formula,
+    `Range: ${fmt(r.low)} (conservative) · ${fmt(r.mid)} (expected) · ${fmt(r.high)} ${est.unit.short} (high usage, budget this)`,
+    `Unofficial estimate. Rate card checked ${RATE_CARD_CHECKED}.`,
+    location.href,
+  ].join('\n');
+  const label = $('copy-label');
+  try {
+    await navigator.clipboard.writeText(text);
+    label.textContent = 'Copied';
+  } catch {
+    label.textContent = 'Copy failed';
+  }
+  setTimeout(() => { label.textContent = 'Copy'; }, 1600);
+}
+
+/* Mobile: show a sticky summary bar while the result card is off-screen. */
+let resultVisible = true;
+function updateMobileBar() {
+  const bar = $('mobile-bar');
+  const on = !resultVisible && lastEstimate && lastEstimate.ready;
+  bar.classList.toggle('is-visible', !!on);
+  bar.setAttribute('aria-hidden', on ? 'false' : 'true');
+}
+
+function readHash() {
+  const p = new URLSearchParams(location.hash.slice(1));
+  const pick = (k, allowed) => (allowed.includes(p.get(k)) ? p.get(k) : null);
+  state.system = pick('s', ['flex', 'einstein']) || state.system;
+  state.kind   = pick('k', ['prompts', 'actions']) || state.kind;
+  state.tier   = pick('t', Object.keys(TIERS)) || state.tier;
+  state.mode   = pick('m', ['words', 'tokens']) || state.mode;
+  state.action = pick('a', Object.keys(ACTIONS)) || state.action;
+  state.env    = pick('e', ['production', 'sandbox']) || state.env;
+  state.volume = parseNum(p.get('v') || '');
+  state.count  = parseNum(p.get('c') || '');
 }
 
 /* ════════════════════════════════════════════════════════
@@ -688,11 +590,45 @@ function clearInputs() {
    ════════════════════════════════════════════════════════ */
 
 function init() {
-  buildTierCards();
-  renderTierPills('tier-pill-row',    'model-chips',    el('usageType').value,   'flex');
-  renderTierPills('er-tier-pill-row', 'er-model-chips', el('erUsageType').value, 'einstein');
-  renderRateCard('flex', 'prompts', el('usageType').value);
-  hideResults();
+  readHash();
+  $('verified-date').textContent = RATE_CARD_CHECKED;
+
+  buildTierTiles();
+  buildActionTiles();
+  buildRateCards();
+  buildModelGrid();
+
+  setRadio('system', state.system);
+  setRadio('kind', state.kind);
+  setRadio('mode', state.mode);
+  setRadio('env', state.env);
+  setRadio('tier', state.tier);
+  setRadio('action', state.action);
+  setRadio('rc', state.system);
+  if (state.volume) $('volume').value = fmt(state.volume);
+  if (state.count)  $('count').value  = fmt(state.count);
+
+  document.addEventListener('change', e => { if (e.target.matches('input[type="radio"]')) onRadioChange(e); });
+  bindNumberInput('volume', 'volume');
+  bindNumberInput('count', 'count');
+  bindQuick('volume-quick', 'volume', 'volume');
+  bindQuick('count-quick', 'count', 'count');
+  $('copy-btn').addEventListener('click', copyEstimate);
+  $('to-flex-actions').addEventListener('click', () => {
+    state.system = 'flex'; state.kind = 'actions';
+    setRadio('system', 'flex'); setRadio('kind', 'actions'); setRadio('rc', 'flex');
+    render();
+    $('card-action').scrollIntoView({ behavior: 'smooth', block: 'start' });
+  });
+
+  if ('IntersectionObserver' in window) {
+    new IntersectionObserver(entries => {
+      resultVisible = entries[0].isIntersecting;
+      updateMobileBar();
+    }, { threshold: 0.15 }).observe($('result-card'));
+  }
+
+  render();
 }
 
 document.addEventListener('DOMContentLoaded', init);

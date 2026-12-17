@@ -1,15 +1,16 @@
 {
-  "name": "interactive-generative-ai-calculator",
+  "name": "agentforce-credit-calculator",
   "version": "1.0.0",
   "main": "server.js",
   "scripts": {
     "start": "node server.js",
-    "test": "echo \"Error: no test specified\" && exit 1"
+    "dev": "modal serve modal_app.py",
+    "deploy": "modal deploy modal_app.py"
   },
   "keywords": [],
   "author": "",
   "license": "ISC",
-  "description": "",
+  "description": "Agentforce Flex Credits & Einstein Requests estimator. Hosted on Modal.",
   "dependencies": {
     "express": "^4.19.2"
   }
