@@ -24,27 +24,43 @@ const ACTIONS = {
   HelpAgent:     { name: 'Help Agent Resolution', family: 'Service',                  desc: 'Billed per resolution',            production: 400, sandbox: 0,  unit: 'resolution', units: 'resolutions' },
 };
 
-/* Source: Large Language Model Support (Salesforce Help). Retired models are
-   excluded; (Beta) labels are kept as the article has them. */
+/* Source: Large Language Model Support (Salesforce Help), Salesforce-managed
+   models table, read Dec 17, 2026. Deprecated/rerouted models are excluded and
+   listed in REROUTED instead; (Beta) labels are kept as the article has them. */
+const MODELS_CHECKED = 'Dec 17, 2026';
 const MODELS = {
   Basic: [
-    'Nova Lite', 'Nemotron 3 Nano 30B (Beta)', 'GPT 5.4 Mini', 'GPT 5.6 Luna',
-    'GPT-4.1 Mini', 'GPT-4o-mini (GPT 4 Omni Mini)', 'GPT-5 Mini', 'Gemini 2.5 Flash',
-    'Gemini 2.5 Flash Lite', 'Gemini 3 Flash (Beta)', 'Gemini 3.1 Flash Lite',
-    'Gemini 3.5 Flash',
+    'Salesforce Koa Express', 'Nova Lite', 'Claude Haiku 5.5', 'Nemotron 3 Nano 30B',
+    'Ministral 14B 3.0', 'GPT-4o-mini (GPT 4 Omni Mini)', 'GPT-4.1 Mini', 'GPT 5.4 Mini',
+    'GPT 5.6 Luna', 'GPT 6 Luna', 'Gemini 3 Flash (Beta)', 'Gemini 3.1 Flash Lite',
+    'Gemini 3.5 Flash', 'Gemini 3.5 Flash Lite', 'Gemini 3.6 Flash', 'Gemini 3.7 Flash',
+    'Gemini 3.8 Flash', 'Gemini 4 Hydrogen',
   ],
   Standard: [
-    'Nova Pro', 'Claude Haiku 4.5', 'Claude Sonnet 4.5', 'Claude Sonnet 4.6',
-    'Claude Sonnet 5', 'Nemotron 3 Super 120B (Beta)', 'GPT 5.1', 'GPT 5.2', 'GPT 5.4',
-    'GPT 5.6 Terra', 'GPT-4.1', 'GPT-4o (GPT 4 Omni)', 'GPT-5', 'O3', 'O4 Mini',
-    'Gemini 2.5 Pro', 'Gemini 3.1 Pro (Beta)',
+    'Nova Pro', 'Nova 2 Lite', 'Claude Haiku 4.5', 'Claude Sonnet 4.5', 'Claude Sonnet 4.6',
+    'Claude Sonnet 5', 'Claude Sonnet 5.5', 'Nemotron 3 Super 120B', 'GPT-4o (GPT 4 Omni)',
+    'GPT-4.1', 'GPT 5.1', 'GPT 5.2', 'GPT 5.4', 'GPT 5.6 Terra', 'GPT 6.1 Terra',
+    'Gemini 3.1 Pro (Beta)', 'Gemini 4 Argon',
   ],
   Advanced: [
-    'Claude Opus 4.5', 'Claude Opus 4.6', 'Claude Opus 4.7', 'Claude Opus 4.8', 'GPT 5.5',
-    'GPT 5.6 Sol',
+    'Claude Opus 4.5', 'Claude Opus 4.6', 'Claude Opus 4.7', 'Claude Opus 4.8',
+    'Claude Opus 5', 'Claude Opus 5.5', 'GPT 5.5', 'GPT 5.6 Sol', 'GPT 6 Sol',
+    'GPT 6 Astra', 'GPT 6.1 Sol', 'Gemini 4 Carbon',
   ],
   Starter: null, // BYOLLM: any model the customer hosts
 };
+
+/* Recently deprecated models and where they now reroute (same article).
+   Only reroutes from Oct 2026 onward that previously sat in a tier above. */
+const REROUTED = [
+  { from: 'GPT-5',                 fromTier: 'Standard', to: 'GPT 5.6 Sol',            toTier: 'Advanced', date: 'Dec 11, 2026' },
+  { from: 'O3',                    fromTier: 'Standard', to: 'GPT 5.6 Sol',            toTier: 'Advanced', date: 'Nov 19, 2026' },
+  { from: 'GPT-5 Mini',            fromTier: 'Basic',    to: 'Salesforce Koa Express', toTier: 'Basic',    date: 'Dec 11, 2026' },
+  { from: 'O4 Mini',               fromTier: 'Standard', to: 'GPT 5.6 Terra',          toTier: 'Standard', date: 'Oct 26, 2026' },
+  { from: 'Gemini 2.5 Pro',        fromTier: 'Standard', to: 'Gemini 3.5 Flash',       toTier: 'Basic',    date: 'Oct 20, 2026' },
+  { from: 'Gemini 2.5 Flash',      fromTier: 'Basic',    to: 'Gemini 3.5 Flash',       toTier: 'Basic',    date: 'Oct 20, 2026' },
+  { from: 'Gemini 2.5 Flash-Lite', fromTier: 'Basic',    to: 'Gemini 3.5 Flash-Lite',  toTier: 'Basic',    date: 'Oct 20, 2026' },
+];
 
 const WORDS_PER_TOKEN  = 0.75;
 const TOKENS_PER_CHUNK = 2000;
@@ -172,7 +188,7 @@ function promptWarnings(r, unit) {
     const std = TIERS.Standard[unit.rateKey];
     const mult = +(r.rate / std).toFixed(1);
     w.push({ type: 'alert', title: 'Premium tier',
-      msg: `Advanced prompts cost ${r.rate} ${unit.short}, ${mult}× the Standard rate. Confirm the workload needs an Advanced model (Claude Opus 4.x, GPT 5.5, GPT 5.6 Sol).` });
+      msg: `Advanced prompts cost ${r.rate} ${unit.short}, ${mult}× the Standard rate. Confirm the workload needs an Advanced model (Claude Opus, GPT 5.5 / 5.6 Sol, GPT 6.x Sol / Astra, Gemini 4 Carbon).` });
   }
   if (state.tier === 'Starter') {
     w.push({ type: 'info', title: 'BYOLLM selected',
@@ -329,7 +345,7 @@ function buildRateCards() {
 
 function buildModelGrid() {
   const total = ['Basic', 'Standard', 'Advanced'].reduce((n, k) => n + MODELS[k].length, 0);
-  $('models-sub').textContent = `${total} Salesforce-managed models, per Large Language Model Support. Starter covers any model the customer brings.`;
+  $('models-sub').textContent = `${total} Salesforce-managed models, per Large Language Model Support (checked ${MODELS_CHECKED}). Starter covers any model the customer brings.`;
   $('model-grid').innerHTML = Object.entries(TIERS).map(([key, t]) => {
     const models = MODELS[key];
     const chips = models
@@ -345,6 +361,21 @@ function buildModelGrid() {
         <div class="chips">${chips}</div>
       </article>`;
   }).join('');
+}
+
+function buildRerouted() {
+  const tierTag = t => `<span class="tier-tag tier-${t.toLowerCase()}">${t}</span>`;
+  $('rerouted').innerHTML = `
+    <h3>Deprecated &amp; rerouted</h3>
+    <p>Calls to these models now run on the replacement. Where the tier changes, check which usage type is billed before you size on the old model.</p>
+    <ul class="reroute-list">${REROUTED.map(r => `
+      <li class="${r.fromTier !== r.toTier ? 'is-shift' : ''}">
+        <span class="rr-from">${esc(r.from)} ${tierTag(r.fromTier)}</span>
+        <span class="rr-arrow" aria-label="reroutes to">→</span>
+        <span class="rr-to">${esc(r.to)} ${tierTag(r.toTier)}</span>
+        <span class="rr-date">${esc(r.date)}</span>
+      </li>`).join('')}
+    </ul>`;
 }
 
 /* ════════════════════════════════════════════════════════
@@ -472,16 +503,24 @@ function renderRateCard() {
   });
 }
 
+const DEFAULTS = { ...state };
+
+/* Keep the URL clean: only write a hash once there is an estimate to share,
+   and only include settings that differ from the defaults. */
 function syncHash() {
-  const p = new URLSearchParams({ s: state.system, k: state.kind });
-  if (effectiveKind() === 'prompts') {
-    p.set('t', state.tier); p.set('m', state.mode);
-    if (state.volume) p.set('v', state.volume);
-  } else {
-    p.set('a', state.action); p.set('e', state.env);
-    if (state.count) p.set('c', state.count);
+  const prompts = effectiveKind() === 'prompts';
+  const ready = prompts ? state.volume : state.count;
+  const p = new URLSearchParams();
+  if (ready) {
+    const add = (key, field) => { if (state[field] !== DEFAULTS[field]) p.set(key, state[field]); };
+    add('s', 'system');
+    if (state.system === 'flex') add('k', 'kind');
+    if (prompts) { add('t', 'tier'); add('m', 'mode'); p.set('v', state.volume); }
+    else         { add('a', 'action'); add('e', 'env'); p.set('c', state.count); }
   }
-  history.replaceState(null, '', `#${p.toString()}`);
+  const hash = p.toString();
+  const url = location.pathname + location.search + (hash ? `#${hash}` : '');
+  if (url !== location.pathname + location.search + location.hash) history.replaceState(null, '', url);
 }
 
 let lastEstimate = null;
@@ -597,6 +636,7 @@ function init() {
   buildActionTiles();
   buildRateCards();
   buildModelGrid();
+  buildRerouted();
 
   setRadio('system', state.system);
   setRadio('kind', state.kind);
